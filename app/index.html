@@ -145,13 +145,13 @@ aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
  <div class="hero"><div><h1>Квартира 3D</h1><p>Планировщик ремонта: своя квартира в 3D, расстановка мебели, покрытия пола и перепланировка. Проект открывается на любом устройстве по названию и PIN-коду.</p></div><div class="mark" aria-hidden="true"><i></i></div></div>
  <div class="card" id="hRecent" style="margin-top:18px" hidden><h2>Мои квартиры на этом устройстве</h2><div class="rec" id="recList"></div></div>
  <div class="cols">
-  <form id="fOpen" autocomplete="off"><h2>Открыть квартиру</h2>
-   <label>Название квартиры<input id="oName" required maxlength="60" placeholder="Например: Квартира Вадима"></label>
-   <label>PIN-код<input id="oPin" type="password" inputmode="numeric" required minlength="4" maxlength="32"></label>
+  <form id="fOpen" autocomplete="on"><h2>Открыть квартиру</h2>
+   <label>Название квартиры<input id="oName" name="username" autocomplete="username" list="oNames" required maxlength="60" placeholder="Например: Квартира Вадима"></label><datalist id="oNames"></datalist>
+   <label>PIN-код<input id="oPin" name="password" type="password" autocomplete="current-password" inputmode="numeric" required minlength="4" maxlength="32"></label>
    <button class="go" type="submit">Открыть</button><p class="msg" id="oMsg"></p></form>
-  <form id="fNew" autocomplete="off"><h2>Новая квартира</h2>
-   <label>Название (его вы будете вводить для входа)<input id="nName" required maxlength="60"></label>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>PIN-код (от 4 знаков)<input id="nPin" type="password" inputmode="numeric" required minlength="4" maxlength="32"></label><label>PIN ещё раз<input id="nPin2" type="password" inputmode="numeric" required minlength="4" maxlength="32"></label></div>
+  <form id="fNew" autocomplete="on"><h2>Новая квартира</h2>
+   <label>Название (его вы будете вводить для входа)<input id="nName" name="username" autocomplete="username" required maxlength="60"></label>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>PIN-код (от 4 знаков)<input id="nPin" name="new-password" type="password" autocomplete="new-password" inputmode="numeric" required minlength="4" maxlength="32"></label><label>PIN ещё раз<input id="nPin2" name="new-password-2" type="password" autocomplete="new-password" inputmode="numeric" required minlength="4" maxlength="32"></label></div>
    <label>Планировка<select id="nTpl"></select></label>
    <label id="nFileL" hidden>Файл плана (.json)<input id="nFile" type="file" accept=".json,application/json"></label>
    <label class="ck" id="nLegL" hidden><input id="nLeg" type="checkbox" checked> Перенести расстановку, которая уже есть на этом устройстве</label>
@@ -802,7 +802,7 @@ function enter(meta,data,version){
  const c=LS.get('kv3d.p.'+meta.id);PJ={id:meta.id,name:meta.name,token:meta.token,version,dirty:false,synced:''};let st=data,later=null;
  if(c&&c.dirty&&c.S){st=c.S;PJ.dirty=true;if(c.version!==version){PJ.version=c.version;later={data,version,updatedAt:meta.updatedAt}}}
  S=normState(st);PJ.synced=PJ.dirty?'':JSON.stringify(S);localMode=false;resetUid();hist=[];fut=[];sel=null;
- regPut(PJ);$('#pname').textContent=PJ.name;$('#psub').textContent='Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
+ regPut(PJ);LS.set('kv3d.last',PJ.name);try{sessionStorage.removeItem('kv3d.home')}catch(e){}$('#pname').textContent=PJ.name;$('#psub').textContent='Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
  try{history.replaceState(null,'','#'+hashOf(PJ.name))}catch(e){}
  $('#home').hidden=true;rebuildAll();setView(U.view,true);flush();
  if(later)conflict(later);else if(PJ.dirty){setSync('dirty');push()}else setSync('ok')}
@@ -813,7 +813,10 @@ function renderRecent(){const L=reg(),box=$('#hRecent');box.hidden=!L.length;
 function openHome(name,msg){if(PJ)leave();$('#home').hidden=false;document.title='Квартира 3D — планировщик ремонта';renderRecent();
  $('#nTpl').innerHTML=Object.entries(TEMPLATES).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('')+'<option value="file">Свой план из файла (.json)</option>';
  const leg=LS.get(KEY);$('#nLegL').hidden=!(leg&&Array.isArray(leg.items));
- if(name){$('#oName').value=name;setTimeout(()=>$('#oPin').focus(),30)}hMsg('oMsg',msg||'',!!msg);hMsg('nMsg','')}
+ const names=[...new Set([LS.get('kv3d.last'),...reg().map(x=>x.name)].filter(Boolean))];
+ $('#oNames').innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('');
+ const nm=name||(!$('#oName').value&&names[0])||'';if(nm){$('#oName').value=nm;setTimeout(()=>$('#oPin').focus(),30)}
+ hMsg('oMsg',msg||'',!!msg);hMsg('nMsg','')}
 async function openRecent(e){hMsg('oMsg','Открываю «'+e.name+'»…');
  try{const r=await api({action:'get',id:e.id,token:e.token});enter({id:e.id,name:r.name||e.name,token:e.token,updatedAt:r.updatedAt},r.data,r.version)}
  catch(err){if(err.status===0){const c=LS.get('kv3d.p.'+e.id);if(c&&c.S){enter(e,c.S,c.version);setSync('offline');return}}
@@ -838,7 +841,7 @@ function planFromFile(j){if(j&&Array.isArray(j.items)&&j.v===1){const n=normStat
  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[a,b,c,d]of(g.slabs||g.rooms.flatMap(r=>r.r))){x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d)}
  const geo={walls:g.walls,rooms:g.rooms,slabs:g.slabs||[[x0-.3,x1+.3,y0-.3,y1+.3]],cx:g.cx??(x0+x1)/2,cy:g.cy??(y0+y1)/2,mw:g.mw??(x0+x1)};
  return normState(stateFrom({geo,floors:j.floors||{},items:j.items||[],mirror:!!j.mirror,H:j.H}))}
-$('#bHome').onclick=async()=>{if(PJ&&PJ.dirty){await push()}leave();openHome()};
+$('#bHome').onclick=async()=>{if(PJ&&PJ.dirty){await push()}try{sessionStorage.setItem('kv3d.home','1')}catch(e){}leave();openHome()};
 $('#sync').onclick=()=>{if(!PJ)return;PJ.dirty?push():pull()};
 $('#hLocal').onclick=()=>{localMode=true;const s=LS.get(KEY);S=normState(s&&Array.isArray(s.items)?s:defState());resetUid();hist=[];fut=[];$('#home').hidden=true;$('#bHome').hidden=false;
  $('#pname').textContent='Квартира 3D (без синхронизации)';$('#psub').textContent='Данные только в этом браузере';rebuildAll();setView(U.view,true)};
@@ -972,8 +975,9 @@ addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))retu
 });
 
 buildSlab();apply('all');renderMy();applyUI();syncAdminUI();loadUi();
-if(API){$('#bHome').hidden=false;const h=hashName();
- const e=h&&reg().find(x=>x.name.toLowerCase()===h.toLowerCase());openHome(e?'':h);if(e)openRecent(e)}
+if(API){$('#bHome').hidden=false;const h=hashName();let stay=false;try{stay=sessionStorage.getItem('kv3d.home')==='1'}catch(e){}
+ /* ссылка с #названием → эта квартира; без ссылки → последняя открытая на этом устройстве */
+ const e=h?reg().find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&reg()[0]);openHome(e?'':h);if(e)openRecent(e)}
 window.__app={PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
 </script>
 </body>
