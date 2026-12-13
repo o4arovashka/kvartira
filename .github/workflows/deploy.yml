@@ -72,11 +72,13 @@ jobs:
           yc config set service-account-key "$RUNNER_TEMP/key.json"
           yc config set folder-id "$YC_FOLDER_ID"
           echo "Сервисный аккаунт: $(printf '%s' "$YC_SA_JSON_CREDENTIALS" | jq -r .service_account_id)"
-          if ! yc resource-manager folder get "$YC_FOLDER_ID" >/dev/null 2>"$RUNNER_TEMP/f.err"; then
-            echo "::error::Каталог из YC_FOLDER_ID не найден или у сервисного аккаунта нет на него ролей. Нужен ID КАТАЛОГА (из адреса консоли …/folders/<ID>), а не облака; роли functions.admin и ydb.editor должны быть выданы в этом каталоге."
-            sed -E 's/b1g[a-z0-9]{17}/b1g***/g' "$RUNNER_TEMP/f.err"; exit 1
+          if ! yc serverless function get --name "$FN" >/dev/null 2>&1; then
+            if ! yc serverless function create --name "$FN" --description "API Квартира 3D" 2>"$RUNNER_TEMP/c.err"; then
+              cat "$RUNNER_TEMP/c.err"
+              echo "::error::Не удалось создать функцию. Если выше «Folder … not found» — в YC_FOLDER_ID нужен ID КАТАЛОГА (из адреса консоли …/folders/<ID>), а не облака. Если «Permission denied» — выдайте сервисному аккаунту роли functions.admin и ydb.editor в этом каталоге."
+              exit 1
+            fi
           fi
-          yc serverless function get --name "$FN" >/dev/null 2>&1 || yc serverless function create --name "$FN" --description "API Квартира 3D"
           yc serverless function allow-unauthenticated-invoke --name "$FN"
           (cd api/dist && zip -q ../api.zip index.js)
           yc serverless function version create \
