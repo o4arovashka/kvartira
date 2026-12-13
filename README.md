@@ -18,7 +18,7 @@
 
 ## Деплой
 Push в `main` → GitHub Actions (`.github/workflows/deploy.yml`): тесты API → деплой функции через `yc` → smoke-тест → сборка и публикация сайта.
-Секреты репозитория: `YC_SA_JSON_CREDENTIALS`, `YC_FOLDER_ID`, `YDB_DOCAPI_ENDPOINT`, `YDB_ACCESS_KEY_ID`, `YDB_SECRET_ACCESS_KEY`, `APP_SECRET`.
+Секреты репозитория: `YC_SA_JSON_CREDENTIALS`, `YC_FOLDER_ID`, `YDB_DOCAPI_ENDPOINT`, `YDB_ACCESS_KEY_ID`, `YDB_SECRET_ACCESS_KEY`, `APP_SECRET`, `ADMIN_PASSWORD` (пароль администратора: настройка вида сайта для всех).
 Без них сайт публикуется в локальном режиме (без синхронизации).
 
 ## Локальная разработка

@@ -2,6 +2,7 @@
 /* Тесты API на memory-store: node test/test.js */
 process.env.STORE = 'memory';
 process.env.APP_SECRET = 'test';
+process.env.ADMIN_PASSWORD = process.env.ADMIN_PASSWORD_TEST === '' ? '' : 'adm-secret-1';
 const assert = require('assert');
 const { handler } = require('../src/index.js');
 
@@ -66,6 +67,22 @@ const call = async (body) => {
   // удаление
   r = await call({ action: 'remove', id: f.id, token: f.token }); assert.equal(r.ok, true);
   r = await call({ action: 'open', name: 'Квартира друга', pin: '5555' }); assert.equal(r.status, 404);
+
+  // администратор и общий вид
+  r = await call({ action: 'getUi' }); assert.equal(r.ui, null);
+  r = await call({ action: 'setUi', token: 'x', ui: { theme: 'blue' } }); assert.equal(r.status, 401);
+  r = await call({ action: 'adminLogin', password: 'nope' }); assert.equal(r.error, 'admin_wrong'); assert.equal(r.attemptsLeft, 4);
+  const adm = await call({ action: 'adminLogin', password: 'adm-secret-1' }); assert.equal(adm.status, 200); assert.ok(adm.token);
+  r = await call({ action: 'setUi', token: adm.token, ui: { theme: 'blue', hide: ['h-mir'] } }); assert.equal(r.ok, true);
+  r = await call({ action: 'getUi' }); assert.deepEqual(r.ui, { theme: 'blue', hide: ['h-mir'] });
+  r = await call({ action: 'setUi', token: adm.token, ui: { theme: 'green' } }); assert.equal(r.ok, true);
+  r = await call({ action: 'getUi' }); assert.equal(r.ui.theme, 'green');
+  r = await call({ action: 'setUi', token: adm.token, ui: [1] }); assert.equal(r.error, 'bad_ui');
+  r = await call({ action: 'setUi', token: c.token, ui: { theme: 'pink' } }); assert.equal(r.status, 401); // токен проекта ≠ админский
+  r = await call({ action: 'get', id: '__ui__', token: adm.token }); assert.equal(r.status, 401);        // служебные записи недоступны как проекты
+  r = await call({ action: 'remove', id: '__admin__', token: adm.token }); assert.equal(r.status, 401);
+  for (let i = 0; i < 5; i++) await call({ action: 'adminLogin', password: 'bad' + i });
+  r = await call({ action: 'adminLogin', password: 'adm-secret-1' }); assert.equal(r.status, 429);
 
   console.log('API: все тесты пройдены');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -28,6 +28,7 @@ jobs:
       YDB_ACCESS_KEY_ID: ${{ secrets.YDB_ACCESS_KEY_ID }}
       YDB_SECRET_ACCESS_KEY: ${{ secrets.YDB_SECRET_ACCESS_KEY }}
       APP_SECRET: ${{ secrets.APP_SECRET }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
       FN: kvartira-api
     steps:
       - uses: actions/checkout@v4
@@ -95,7 +96,9 @@ jobs:
             --environment "YDB_DOCAPI_ENDPOINT=$YDB_DOCAPI_ENDPOINT" \
             --environment "YDB_ACCESS_KEY_ID=$YDB_ACCESS_KEY_ID" \
             --environment "YDB_SECRET_ACCESS_KEY=$YDB_SECRET_ACCESS_KEY" \
-            --environment "APP_SECRET=$APP_SECRET" >/dev/null
+            --environment "APP_SECRET=$APP_SECRET" \
+            --environment "ADMIN_PASSWORD_B64=$(printf '%s' "$ADMIN_PASSWORD" | base64 -w0)" >/dev/null
+          [ -n "$ADMIN_PASSWORD" ] || echo "::warning::Нет секрета ADMIN_PASSWORD — вход администратора (настройка вида сайта) выключен."
           J=$(yc serverless function get --name "$FN" --format json)
           URL=$(echo "$J" | jq -r '.http_invoke_url // empty')
           [ -n "$URL" ] || URL="https://functions.yandexcloud.net/$(echo "$J" | jq -r .id)"

@@ -12,6 +12,10 @@ const crypto = require('crypto');
 const { memoryStore, ydbStore } = require('./store');
 
 const SECRET = process.env.APP_SECRET || 'dev-secret';
+const ADMIN = process.env.ADMIN_PASSWORD || (process.env.ADMIN_PASSWORD_B64 ? Buffer.from(process.env.ADMIN_PASSWORD_B64, 'base64').toString('utf8') : '');   // пароль администратора сайта (секрет репозитория); пусто — вход выключен
+const MAX_UI = 20 * 1024;
+const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
+const adminToken = () => crypto.createHmac('sha256', SECRET).update('admin:' + sha(ADMIN)).digest('hex');
 const MAX_DATA = 300 * 1024;
 let store = null;
 const getStore = () => store || (store = process.env.STORE === 'memory' || !process.env.YDB_DOCAPI_ENDPOINT ? memoryStore() : ydbStore());
@@ -42,7 +46,7 @@ function checkData(data) {
   return s;
 }
 async function authed(id, token) {
-  if (!id || !token) throw new HttpError(401, 'unauthorized');
+  if (!id || !token || String(id).startsWith('__')) throw new HttpError(401, 'unauthorized');
   const it = await getStore().get(String(id));
   if (!it) throw new HttpError(404, 'not_found');
   if (!eq(tokenOf(it.id, it.pinHash), token)) throw new HttpError(401, 'unauthorized');
@@ -114,6 +118,38 @@ const actions = {
     const salt = crypto.randomBytes(16).toString('hex'), pinHash = hashPin(p, salt);
     await getStore().update(it.id, { salt, pinHash, fails: 0, lockUntil: 0 }, null);
     return { token: tokenOf(it.id, pinHash) };
+  },
+
+  /* ---- администратор и общий вид сайта ---- */
+  async adminLogin({ password }) {
+    if (!ADMIN) throw new HttpError(403, 'admin_disabled');
+    const st = getStore(), now = Date.now();
+    let rec = await st.get('__admin__');
+    if (!rec) { rec = { id: '__admin__', fails: 0, lockUntil: 0 }; try { await st.create(rec); } catch (_) { rec = await st.get('__admin__'); } }
+    if (rec.lockUntil && rec.lockUntil > now) throw new HttpError(429, 'locked', { retryAfter: Math.ceil((rec.lockUntil - now) / 1000) });
+    if (!eq(sha(password || ''), sha(ADMIN))) {
+      const fails = (rec.fails || 0) + 1;
+      await st.update('__admin__', { fails, lockUntil: fails >= 5 ? now + Math.min(3600e3, 60e3 * 2 ** (fails - 5)) : 0 }, null);
+      throw new HttpError(403, 'admin_wrong', { attemptsLeft: Math.max(0, 5 - fails) });
+    }
+    if (rec.fails) await st.update('__admin__', { fails: 0, lockUntil: 0 }, null);
+    return { token: adminToken() };
+  },
+
+  async getUi() {
+    const it = await getStore().get('__ui__');
+    return { ui: it && it.data ? JSON.parse(it.data) : null, updatedAt: it ? it.updatedAt : null };
+  },
+
+  async setUi({ token, ui }) {
+    if (!ADMIN || !token || !eq(token, adminToken())) throw new HttpError(401, 'unauthorized');
+    if (!ui || typeof ui !== 'object' || Array.isArray(ui)) throw bad('bad_ui');
+    const d = JSON.stringify(ui);
+    if (d.length > MAX_UI) throw new HttpError(413, 'too_large');
+    const st = getStore(), updatedAt = new Date().toISOString();
+    if (await st.get('__ui__')) await st.update('__ui__', { data: d, updatedAt }, null);
+    else { try { await st.create({ id: '__ui__', data: d, updatedAt }); } catch (_) { await st.update('__ui__', { data: d, updatedAt }, null); } }
+    return { ok: true, updatedAt };
   },
 
   async remove({ id, token }) {
