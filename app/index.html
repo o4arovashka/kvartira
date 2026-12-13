@@ -40,6 +40,7 @@ aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
 #labels div{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:12px;line-height:1.25;white-space:nowrap;color:#141414;background:rgba(255,255,255,.82);padding:2px 6px;border-radius:4px}
 #labels b{font-weight:600}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);padding:20px;text-align:center}
+#rotH{position:absolute;width:44px;height:44px;min-height:0;padding:0;margin:-22px 0 0 -22px;border-radius:50%;background:var(--acc);color:#141414;border:2px solid #141414;font-size:22px;line-height:1;touch-action:none;cursor:grab;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.25)}#rotH[hidden]{display:none}
 #hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mut);pointer-events:none}
 #place{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#141414;color:#fff;border-radius:8px;padding:6px 6px 6px 14px;font-size:14px;max-width:calc(100% - 20px)}
 #place[hidden]{display:none}#place button{flex:none;background:var(--acc);color:#141414;border-color:#141414}
@@ -81,7 +82,7 @@ aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
 </header>
 <main>
 <aside id="lib"><button class="lk" id="bLink">+ Вещь по ссылке</button><div id="my"></div><h2>Добавить предмет</h2></aside>
-<div id="view"><div id="msg">Загрузка 3D…</div><div id="labels"></div><div id="place" hidden><span id="placeT"></span><button id="placeR" aria-label="Повернуть на 90°">⟳</button><button id="placeX">Отмена</button></div><div id="selbar" hidden><span id="selT"></span><span id="selB"></span></div><div id="hint">Клик по полу — приблизить комнату · колесо — зум к курсору · «+ Вещь по ссылке» — своя мебель · тянуть предмет — переместить · R — поворот · Esc — вся квартира</div></div>
+<div id="view"><div id="msg">Загрузка 3D…</div><div id="labels"></div><div id="place" hidden><span id="placeT"></span><button id="placeR" aria-label="Повернуть на 90°">⟳</button><button id="placeX">Отмена</button></div><div id="selbar" hidden><span id="selT"></span><span id="selB"></span></div><div id="hint">Клик по полу — приблизить комнату · колесо — зум к курсору · «+ Вещь по ссылке» — своя мебель · тянуть предмет — переместить · жёлтая ручка или R — поворот · Esc — вся квартира</div></div>
 <aside id="insp"></aside>
 </main>
 <nav id="tabs"><button data-tab="lib">Мебель</button><button data-tab="insp">Свойства</button><button id="tAll">Вся квартира</button><button id="tUndo">↶ Отмена</button></nav>
@@ -482,15 +483,42 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),FLOOR=new THREE.Plane(ne
 function setRay(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam)}
 function pick(e){setRay(e);for(const h of ray.intersectObjects([G.items,G.walls,G.floors],true)){let o=h.object;while(o&&!o.userData.kind)o=o.parent;if(o)return o.userData}return null}
 function floorPt(e){setRay(e);const v=new THREE.Vector3();return ray.ray.intersectPlane(FLOOR,v)?{x:v.x,y:-v.z}:null}
-cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};if(placing)return;const h=pick(e);
- if(h&&h.kind==='item'){const it=getItem(h.id),p=floorPt(e);select({k:'item',id:h.id});if(it&&p){drag={id:h.id,ox:p.x-it.x,oy:p.y-it.y,s:JSON.stringify(S),moved:false};controls.enabled=false;cv.setPointerCapture(e.pointerId)}}});
-cv.addEventListener('pointermove',e=>{if(placing){movePlace(e);return}if(!drag)return;const p=floorPt(e);if(!p)return;const it=getItem(drag.id),nx=snap(p.x-drag.ox),ny=snap(p.y-drag.oy);
+/* касания: 1 палец на предмете — перетаскивание; второй палец — поворот жестом «вращение» */
+const ptrs=new Map();
+const twoAngle=()=>{const[a,b]=[...ptrs.values()];return Math.atan2(b.y-a.y,b.x-a.x)};
+const rotSnap=(r,step)=>((Math.round(r/step)*step)%360+360)%360;
+cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(drag&&ptrs.size===2&&!drag.rot){const it=getItem(drag.id);if(!it)return;if(!drag.moved){pushHist(drag.s);drag.moved=true}drag.rot={a0:twoAngle(),r0:it.rot};down=null;return}
+ if(ptrs.size>1){down=null;return}
+ down={x:e.clientX,y:e.clientY};if(placing)return;const h=pick(e);
+ if(h&&h.kind==='item'){const it=getItem(h.id),p=floorPt(e);select({k:'item',id:h.id});if(it&&p){drag={id:h.id,pid:e.pointerId,ox:p.x-it.x,oy:p.y-it.y,s:JSON.stringify(S),moved:false};controls.enabled=false;cv.setPointerCapture(e.pointerId)}}});
+cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(placing){movePlace(e);return}if(!drag)return;const it=getItem(drag.id);if(!it)return;
+ if(drag.rot){if(ptrs.size<2)return;const da=(twoAngle()-drag.rot.a0)*180/Math.PI;const r=rotSnap(drag.rot.r0-da,5);
+  if(r!==it.rot){it.rot=r;placeItem(itemObj.get(it.id),it);updHelper();req()}return}
+ if(e.pointerId!==drag.pid)return;const p=floorPt(e);if(!p)return;const nx=snap(p.x-drag.ox),ny=snap(p.y-drag.oy);
  if(nx===it.x&&ny===it.y)return;if(!drag.moved){pushHist(drag.s);drag.moved=true}it.x=nx;it.y=ny;placeItem(itemObj.get(it.id),it);updHelper();req()});
-const endDrag=e=>{if(drag){controls.enabled=true;if(drag.moved){save();renderInsp()}drag=null;down=null;return true}return false};
+const endDrag=e=>{if(e)ptrs.delete(e.pointerId);if(drag){if(drag.rot&&ptrs.size)/* второй палец ещё на экране */{}
+ controls.enabled=true;if(drag.moved){save();renderInsp()}drag=null;down=null;return true}if(e&&ptrs.size)return true;return false};
 cv.addEventListener('pointerup',e=>{if(endDrag(e))return;if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(moved>6)return;
  if(placing){movePlace(e);commitPlace();return}
  const h=pick(e);select(h?{k:h.kind,id:h.id}:null)});
 cv.addEventListener('pointercancel',endDrag);
+
+/* ручка поворота у выбранного предмета: тянуть по кругу (мышь и палец), шаг 5°, с Shift — 1° */
+const rotH=document.createElement('button');rotH.id='rotH';rotH.type='button';rotH.hidden=true;rotH.setAttribute('aria-label','Повернуть: тяните по кругу');rotH.textContent='⟳';view.appendChild(rotH);
+let rh=null;const BB=new THREE.Box3(),BV=new THREE.Vector3();
+function placeRotH(){const g=sel&&sel.k==='item'&&!placing&&itemObj.get(sel.id);if(!g){rotH.hidden=true;return}
+ BB.setFromObject(g);const w=cv.clientWidth,h=cv.clientHeight;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ for(let i=0;i<8;i++){BV.set(i&1?BB.max.x:BB.min.x,i&2?BB.max.y:BB.min.y,i&4?BB.max.z:BB.min.z).project(cam);const sx=(BV.x+1)/2*w,sy=(1-BV.y)/2*h;x0=Math.min(x0,sx);x1=Math.max(x1,sx);y0=Math.min(y0,sy);y1=Math.max(y1,sy)}
+ const cx=Math.min(w-28,Math.max(28,x1+22)),cy=Math.min(h-28,Math.max(28,y0-22));rotH.style.left=cx+'px';rotH.style.top=cy+'px';rotH.hidden=false;
+ BV.copy(g.position).project(cam);rotH._c={x:(BV.x+1)/2*w,y:(1-BV.y)/2*h}}
+rotH.addEventListener('pointerdown',e=>{const it=sel&&getItem(sel.id);if(!it)return;e.preventDefault();e.stopPropagation();rotH.setPointerCapture(e.pointerId);
+ const r=cv.getBoundingClientRect(),c=rotH._c;rh={it,cx:r.left+c.x,cy:r.top+c.y,a0:Math.atan2(e.clientY-(r.top+c.y),e.clientX-(r.left+c.x)),r0:it.rot,s:JSON.stringify(S),moved:false};controls.enabled=false});
+rotH.addEventListener('pointermove',e=>{if(!rh)return;const da=(Math.atan2(e.clientY-rh.cy,e.clientX-rh.cx)-rh.a0)*180/Math.PI,r=rotSnap(rh.r0-da,e.shiftKey?1:5);
+ if(r!==rh.it.rot){if(!rh.moved){pushHist(rh.s);rh.moved=true}rh.it.rot=r;placeItem(itemObj.get(rh.it.id),rh.it);updHelper();req()}});
+const rhEnd=()=>{if(!rh)return;controls.enabled=true;if(rh.moved){save();renderInsp()}rh=null};
+rotH.addEventListener('pointerup',rhEnd);rotH.addEventListener('pointercancel',rhEnd);
 const controls=new OrbitControls(cam,cv);
 controls.addEventListener('change',()=>req());
 controls.maxDistance=40;controls.minDistance=1.2;controls.zoomToCursor=true;
@@ -542,7 +570,7 @@ function xray(){const on=sel&&sel.k==='room'&&U.view==='3d';let b,rc,dir,hx;
   if(on){const px=m.position.x,py=-m.position.z,sx=m.scale.x/2,sy=m.scale.z/2,E=1.0;
    if(px+sx>b.x0-E&&px-sx<b.x1+E&&py+sy>b.y0-E&&py-sy<b.y1+E){const s=(px-rc.x)*dir.x+(py-rc.y)*dir.y;x=s>0.35}}
   m.material=x?XR:m.userData.mat;m.castShadow=!x}}
-function frame(){pend=false;xray();renderer.render(scene,cam);placeLabels()}
+function frame(){pend=false;xray();renderer.render(scene,cam);placeLabels();placeRotH()}
 function req(){if(!pend){pend=true;requestAnimationFrame(frame)}}
 let fitted=false,lastO=null;
 new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!fitted){fitted=true;buildLabels();setView(U.view||'3d',true)}else{const o=w>h;if(o!==lastO){buildLabels();if(!sel||sel.k!=='room')setView(U.view,true)}}lastO=w>h;req()}).observe(view);
@@ -822,13 +850,13 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.tab)return sheet(b.dataset.tab);if(b.id==='tAll'){sheet(null);if(sel)select(null);overview()}else if(b.id==='tUndo')undo()});
 function renderSel(){const bar=$('#selbar');if(!sel||placing){bar.hidden=true;return}
  let t='',bt='';
- if(sel.k==='item'){const it=getItem(sel.id);if(!it){bar.hidden=true;return}t=it.n;bt='<button data-sa="rr" aria-label="Повернуть на 90°">⟳</button><button data-sa="dup">Копия</button><button data-sa="del">Удалить</button><button data-sa="props">Ещё</button>'}
+ if(sel.k==='item'){const it=getItem(sel.id);if(!it){bar.hidden=true;return}t=it.n;bt='<button data-sa="rl" aria-label="Повернуть на 90° против часовой">⟲</button><button data-sa="rr" aria-label="Повернуть на 90° по часовой">⟳</button><button data-sa="dup">Копия</button><button data-sa="del">Удалить</button><button data-sa="props">Ещё</button>'}
  else if(sel.k==='room'){const r=ROOMS.find(q=>q.id===sel.id);t=`${r.num} · ${roomName(r)} · ${f1(area(r))} м²`;bt='<button data-sa="props">Покрытие</button><button data-sa="all">Вся</button>'}
  else if(sel.k==='wall'){const w=WALLS.find(q=>q.id===sel.id);t=WK[w.k];bt='<button data-sa="props">Подробнее</button>'}
  $('#selT').textContent=t;$('#selB').innerHTML=bt;bar.hidden=false}
 $('#selbar').addEventListener('click',e=>{const b=e.target.closest('[data-sa]');if(!b||!sel)return;const a=b.dataset.sa;
  if(a==='props')return sheet('insp');if(a==='all'){select(null);return overview()}
- if(sel.k!=='item')return;const id=sel.id;if(a==='rr')rotItem(id,90);else if(a==='dup')dupItem(id);else if(a==='del')delItem(id)});
+ if(sel.k!=='item')return;const id=sel.id;if(a==='rr')rotItem(id,90);else if(a==='rl')rotItem(id,-90);else if(a==='dup')dupItem(id);else if(a==='del')delItem(id)});
 
 /* ---------- верхняя панель ---------- */
 function syncBar(){document.querySelectorAll('#vw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===U.view));
