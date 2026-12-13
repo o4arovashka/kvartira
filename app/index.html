@@ -323,10 +323,10 @@ const DEF_ITEMS=[
  ['base',0.3,0.3,90],['sink',0.3,1.0,90],['stove',0.3,1.7,90],['upper',0.175,0.7,90,{w:1.4}],
  ['fridge',2.93,1.70,0],['table',2.05,0.7,0],['chair',1.75,1.2,180],['chair',2.35,1.2,180],['radiator',1.7,0.08,180],
  ['sofa',8.88,2.7,270],['coffee',7.95,2.7,90],['rug',7.75,2.7,90,{w:2.2,d:1.6}],['tvstand',6.29,2.7,90],['tv',6.3,2.7,90],
- ['armchair',8.85,0.65,300],['lamp',9.1,4.2,0],['bookcase',5.4,5.42,0],['plant',6.4,0.35,0],['radiator',7.8,0.08,180],
+ ['armchair',8.72,0.7,300],['lamp',9.1,4.2,0],['bookcase',5.4,5.42,0],['plant',6.4,0.35,0],['radiator',7.8,0.08,180],
  ['bed2',8.31,7.85,270],['nightstand',9.13,6.78,270],['nightstand',9.13,8.92,270],['wardrobe',8.66,6.06,180,{w:1.4}],['radiator',8.5,10.30,0],
  ['bed1',5.45,3.18,0],['desk',4.65,0.3,180],['chair',4.65,0.78,0],['wardrobe',3.71,2.6,90,{w:1.0}],['radiator',4.65,0.08,180],
- ['bath',0.76,3.86,0],['vanity',0.24,3.25,90],['toilet',0.36,2.51,90],
+ ['bath',0.76,3.86,0],['vanity',0.24,3.3,90],['toilet',0.36,2.51,90],
  ['wardrobe',2.6,5.375,0,{w:1.6,d:0.45,h:2.2,n:'Шкаф в прихожей'}],
 ];
 /* ======================= LAYOUT END ======================= */
@@ -522,8 +522,34 @@ const itemObj=new Map();
 let helper=null;
 function buildItem(it){dirtyShadow();const old=itemObj.get(it.id);if(old){G.items.remove(old)}
  const g=new THREE.Group();(B[it.t]||B.box)(g,it.w,it.d,it.h,it.c);g.userData={kind:'item',id:it.id};placeItem(g,it);G.items.add(g);itemObj.set(it.id,g);return g}
-function placeItem(g,it){g.position.set(it.x,it.e||0,-it.y);g.rotation.y=it.rot*D2R;dirtyShadow()}
-function buildItems(){G.items.clear();itemObj.clear();S.items.forEach(buildItem)}
+/* ---------- границы: предмет не выходит за стены квартиры, пол и потолок ----------
+   Проверяется весь контур предмета (с учётом поворота): каждая точка контура — внутри какого-то помещения.
+   Помещения разделены стенами, поэтому «внутри квартиры» = внутри объединения прямоугольников комнат. */
+const inFloor=(x,y)=>{for(const r of ROOMS)for(const[a,b,c,d]of r.r)if(x>=a-.003&&x<=b+.003&&y>=c-.003&&y<=d+.003)return true;return false};
+function fitsAt(it,x,y){const t=(it.rot||0)*D2R,cs=Math.cos(t),sn=Math.sin(t),hw=it.w/2,hd=it.d/2;
+ // контур в координатах плана (y вверх): локальная ось ширины поворачивается вместе с предметом
+ const P=(u,v)=>inFloor(x+u*cs+v*sn,y-u*sn+v*cs);
+ const nw=Math.max(1,Math.ceil(it.w/.04)),nd=Math.max(1,Math.ceil(it.d/.04));
+ for(let i=0;i<=nw;i++){const u=-hw+it.w*i/nw;if(!P(u,-hd)||!P(u,hd))return false}
+ for(let j=1;j<nd;j++){const v=-hd+it.d*j/nd;if(!P(-hw,v)||!P(hw,v))return false}
+ return true}
+const halfExt=it=>{const t=(it.rot||0)*D2R,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t));return[c*it.w/2+s*it.d/2,s*it.w/2+c*it.d/2]};
+/* ближайшее допустимое место к (x,y); null — предмет не помещается нигде */
+function fitPos(it,x,y,prev){if(fitsAt(it,x,y))return[x,y];const[hx,hy]=halfExt(it),cl=(v,a,b)=>Math.min(b,Math.max(a,v)),r3=v=>Math.round(v*1000)/1000;let best=null,bd=1e9;
+ const tryAt=(cx,cy)=>{const d=(cx-x)**2+(cy-y)**2;if(d<bd&&fitsAt(it,cx,cy)){best=[cx,cy];bd=d}};
+ for(const r of ROOMS)for(const[a,b,c,d]of r.r){if(b-a<2*hx-.001||d-c<2*hy-.001)continue;tryAt(r3(cl(x,a+hx,b-hx)),r3(cl(y,c+hy,d-hy)))}
+ if(prev)tryAt(prev[0],prev[1]);
+ return best}
+let freePlace=false,bigNoteAt=0;const okPos=new WeakMap();
+function fitItem(it){const H=S.H||2.7;if(it.h<H)it.e=Math.max(0,Math.min(it.e||0,+(H-it.h).toFixed(3)));else it.e=0;
+ const ok=okPos.get(it),p=fitPos(it,it.x,it.y,ok&&[ok.x,ok.y]);
+ if(p){it.x=p[0];it.y=p[1];okPos.set(it,{x:it.x,y:it.y,w:it.w,d:it.d,rot:it.rot});return true}
+ const big=()=>{if(Date.now()-bigNoteAt>4000){bigNoteAt=Date.now();note('«'+(it.n||'Предмет')+'» с такими размерами не помещается ни в одну комнату')}};
+ // новые размеры/поворот не влезают никуда — возвращаем последнее состояние, которое влезало
+ if(ok){const nw=it.w,nd=it.d,nr=it.rot;Object.assign(it,ok);big();return false}
+ big();return false}
+function placeItem(g,it){if(!freePlace)fitItem(it);g.position.set(it.x,it.e||0,-it.y);g.rotation.y=it.rot*D2R;dirtyShadow()}
+function buildItems(){G.items.clear();itemObj.clear();freePlace=true;try{S.items.forEach(buildItem)}finally{freePlace=false}}
 function updHelper(){const g=sel&&sel.k==='item'&&itemObj.get(sel.id);dirtyShadow();
  if(helper&&g&&helper.object===g){helper.update();return}
  if(helper){scene.remove(helper);helper.dispose?.();helper=null}
@@ -1135,7 +1161,7 @@ if(API){$('#bHome').hidden=false;const h=hashName();let stay=false;try{stay=sess
  if(AUTH){openHome();const mine=[...(LS.get('kv3d.mine')||[]),...(LS.get('kv3d.shared')||[])],lp=LS.get('kv3d.lastProj');
   const tgt=h?mine.find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&lp&&(mine.find(x=>x.id===lp)||{id:lp}));if(tgt)openMine(tgt)}
  else{const e=h?reg().find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&reg()[0]);openHome(e?'':h);if(e)openRecent(e)}}
-window.__app={renderer,diagOn,updHelper,placeItem,AUTH:()=>AUTH,PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
+window.__app={THREE_V:THREE.Vector3,fitsAt,fitPos,renderer,diagOn,updHelper,placeItem,AUTH:()=>AUTH,PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
 </script>
 </body>
 </html>
