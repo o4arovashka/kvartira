@@ -8,6 +8,9 @@
    Проекты прошлой версии (название + PIN, id = хеш названия) продолжают работать по PIN
    и могут быть «подключены» к аккаунту (attach) — после этого доступны и по аккаунту.
    Перебор пароля/PIN/пароля администратора: после 5 ошибок — пауза с удвоением (1 мин … 1 ч).
+   Совместный доступ: владелец даёт доступ к проекту другим аккаунтам по логину (share/unshare);
+   участники видят проект в «Доступные мне», могут редактировать, но не переименовывают, не удаляют
+   и не раздают доступ; участник может отказаться от доступа (leave).
    Версии проекта: save с устаревшей base → 409 conflict с актуальными данными.
    Служебные записи в той же таблице: «u:…» — аккаунты, «__ui__» — вид сайта, «__admin__» — счётчик входов админа. */
 
@@ -16,7 +19,7 @@ const { memoryStore, ydbStore } = require('./store');
 
 const SECRET = process.env.APP_SECRET || 'dev-secret';
 const ADMIN = process.env.ADMIN_PASSWORD || (process.env.ADMIN_PASSWORD_B64 ? Buffer.from(process.env.ADMIN_PASSWORD_B64, 'base64').toString('utf8') : '');
-const MAX_DATA = 300 * 1024, MAX_UI = 20 * 1024, MAX_PROJECTS = 50;
+const MAX_DATA = 300 * 1024, MAX_UI = 20 * 1024, MAX_PROJECTS = 50, MAX_MEMBERS = 20, MAX_SHARED = 100;
 let store = null;
 const getStore = () => store || (store = process.env.STORE === 'memory' || !process.env.YDB_DOCAPI_ENDPOINT ? memoryStore() : ydbStore());
 
@@ -65,37 +68,47 @@ async function authUser(uid, utoken) {
   if (!u || !eq(userToken(u), utoken)) throw new HttpError(401, 'unauthorized');
   return u;
 }
-/* проект открывается токеном аккаунта-владельца или (для проектов прошлой версии) PIN-токеном */
+const isMember = (it, uid) => Array.isArray(it.members) && it.members.some((m) => m.u === uid);
+/* проект открывается токеном аккаунта владельца или участника, либо (проекты прошлой версии) PIN-токеном.
+   it._role: owner | member | pin */
 async function authProject({ id, token, uid, utoken }) {
   if (!isProjectId(id)) throw new HttpError(401, 'unauthorized');
   const it = await getStore().get(id);
   if (!it) throw new HttpError(404, 'not_found');
   if (utoken) {
     const u = await authUser(uid, utoken);
-    if (it.owner === u.id) return it;
+    if (it.owner === u.id) return Object.assign(it, { _role: 'owner' });
+    if (isMember(it, u.id)) return Object.assign(it, { _role: 'member' });
     if (!token) throw new HttpError(403, 'not_owner');
   }
   if (!token || !it.pinHash || !eq(tokenOf(it.id, it.pinHash), token)) throw new HttpError(401, 'unauthorized');
-  return it;
+  return Object.assign(it, { _role: 'pin' });
 }
+const ownerOnly = (it) => { if (it._role !== 'owner') throw new HttpError(403, 'not_owner'); };
 const pub = (it, withData) => {
-  const o = { id: it.id, name: it.name, version: it.version, updatedAt: it.updatedAt, owned: !!it.owner, pin: !!it.pinHash };
+  const o = { id: it.id, name: it.name, version: it.version, updatedAt: it.updatedAt, owned: !!it.owner, pin: !!it.pinHash, members: (it.members || []).length };
+  if (it._role) o.role = it._role;
   if (withData) o.data = JSON.parse(it.data);
   return o;
 };
-/* изменить список проектов аккаунта с оптимистичной блокировкой */
-async function editUserProjects(uid, fn) {
+/* изменить поле записи с оптимистичной блокировкой по version (fn вернёт null — ничего не менять) */
+async function editRec(id, field, fn, missing, vf = 'version') {
   const st = getStore();
-  for (let i = 0; i < 5; i++) {
-    const u = await st.get(uid);
-    if (!u) throw new HttpError(401, 'unauthorized');
-    const next = fn((u.projects || []).slice());
-    if (!next) return u;
-    try { await st.update(uid, { projects: next, version: (u.version || 0) + 1 }, u.version || 0); return u; }
+  for (let i = 0; i < 6; i++) {
+    const r = await st.get(id);
+    if (!r) throw missing || new HttpError(404, 'not_found');
+    const next = fn((r[field] || []).slice(), r);
+    if (!next) return r;
+    try { await st.update(id, { [field]: next, [vf]: (r[vf] || 0) + 1 }, r[vf] || 0, vf); return Object.assign(r, { [field]: next }); }
     catch (e) { if (e.code !== 'conflict') throw e; }
   }
   throw new HttpError(409, 'busy');
 }
+/* списки аккаунта: projects — свои проекты, shared — проекты, к которым дали доступ */
+const editUserProjects = (uid, fn) => editRec(uid, 'projects', fn, new HttpError(401, 'unauthorized'));
+const editUserShared = (uid, fn) => editRec(uid, 'shared', fn, new HttpError(401, 'unauthorized'));
+/* участники проекта: свой счётчик mver, чтобы не сбивать версию данных (save) */
+const editMembers = (pid, fn) => editRec(pid, 'members', fn, null, 'mver');
 const userPub = (u) => ({ uid: u.id, login: u.login, token: userToken(u) });
 
 const actions = {
@@ -126,8 +139,16 @@ const actions = {
       const it = await st.get(pid);
       if (it && it.owner === u.id) list.push(pub(it, false));
     }
-    list.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
-    return { uid: u.id, login: u.login, projects: list };
+    const shared = [], logins = {};
+    for (const pid of u.shared || []) {
+      const it = await st.get(pid);
+      if (!it || !isMember(it, u.id)) continue;
+      if (!(it.owner in logins)) { const o = await st.get(it.owner); logins[it.owner] = o ? o.login : ''; }
+      shared.push(Object.assign(pub(it, false), { role: 'member', ownerLogin: logins[it.owner] }));
+    }
+    const byDate = (a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt));
+    list.sort(byDate); shared.sort(byDate);
+    return { uid: u.id, login: u.login, projects: list, shared };
   },
 
   async changePassword({ uid, utoken, password, newPassword }) {
@@ -202,7 +223,7 @@ const actions = {
 
   async rename(req) {
     const it = await authProject(req), n = checkName(req.name);
-    if (!req.utoken || it.owner !== req.uid) throw new HttpError(403, 'not_owner');   // переименование только в аккаунте (у проектов с PIN название = логин)
+    ownerOnly(it);   // переименование только в аккаунте (у проектов с PIN название = логин)
     await getStore().update(it.id, { name: n }, null);
     return { name: n };
   },
@@ -216,8 +237,51 @@ const actions = {
 
   async remove(req) {
     const it = await authProject(req);
+    if (it._role === 'member') throw new HttpError(403, 'not_owner');
+    for (const m of it.members || []) await editUserShared(m.u, (l) => (l.includes(it.id) ? l.filter((x) => x !== it.id) : null)).catch(() => {});
     if (it.owner) await editUserProjects(it.owner, (l) => (l.includes(it.id) ? l.filter((x) => x !== it.id) : null)).catch(() => {});
     await getStore().remove(it.id);
+    return { ok: true };
+  },
+
+  /* ======== совместный доступ ======== */
+  async share(req) {
+    const it = await authProject(req); ownerOnly(it);
+    const l = normName(req.login), st = getStore();
+    if (l.length < 3) throw bad('bad_login_name');
+    const target = await st.get(uidOf(l));
+    if (!target) throw new HttpError(404, 'user_not_found');
+    if (target.id === it.owner) throw bad('self_share');
+    if ((target.shared || []).length >= MAX_SHARED && !(target.shared || []).includes(it.id)) throw new HttpError(403, 'too_many_shared');
+    const p = await editMembers(it.id, (m) => {
+      if (m.some((x) => x.u === target.id)) return null;
+      if (m.length >= MAX_MEMBERS) throw new HttpError(403, 'too_many_members');
+      return [...m, { u: target.id, l: target.login, at: nowIso() }];
+    });
+    await editUserShared(target.id, (s) => (s.includes(it.id) ? null : [...s, it.id]));
+    return { members: (p.members || []).map((m) => ({ login: m.l, at: m.at })) };
+  },
+
+  async unshare(req) {
+    const it = await authProject(req); ownerOnly(it);
+    const uid = uidOf(normName(req.login));
+    const p = await editMembers(it.id, (m) => (m.some((x) => x.u === uid) ? m.filter((x) => x.u !== uid) : null));
+    await editUserShared(uid, (s) => (s.includes(it.id) ? s.filter((x) => x !== it.id) : null)).catch(() => {});
+    return { members: (p.members || []).map((m) => ({ login: m.l, at: m.at })) };
+  },
+
+  async members(req) {
+    const it = await authProject(req);
+    if (it._role === 'pin') throw new HttpError(403, 'not_owner');
+    const o = it.owner ? await getStore().get(it.owner) : null;
+    return { owner: o ? o.login : '', role: it._role, members: (it.members || []).map((m) => ({ login: m.l, at: m.at })) };
+  },
+
+  async leave(req) {
+    const u = await authUser(req.uid, req.utoken);
+    if (!isProjectId(req.id)) throw new HttpError(401, 'unauthorized');
+    await editMembers(req.id, (m) => (m.some((x) => x.u === u.id) ? m.filter((x) => x.u !== u.id) : null)).catch((e) => { if (e.code !== 'not_found') throw e; });
+    await editUserShared(u.id, (s) => (s.includes(req.id) ? s.filter((x) => x !== req.id) : null));
     return { ok: true };
   },
 

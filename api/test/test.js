@@ -118,8 +118,37 @@ const call = async (body) => {
   r = await call({ action: 'get', id: L.id, ...auth }); assert.deepEqual(r.data, { items: ['old'] });          // по аккаунту
   r = await call({ action: 'get', id: L.id, token: L.token }); assert.equal(r.status, 200);                    // и по PIN
   r = await call({ action: 'attach', ...dauth, name: 'Старая квартира', pin: '4444' }); assert.equal(r.error, 'owned_by_other');
+  // совместный доступ: владелец даёт доступ dima к p2
+  r = await call({ action: 'share', id: p2.id, ...dauth, login: 'vadim' }); assert.equal(r.error, 'not_owner');
+  r = await call({ action: 'share', id: p2.id, ...auth, login: 'nobody-here' }); assert.equal(r.error, 'user_not_found');
+  r = await call({ action: 'share', id: p2.id, ...auth, login: 'Vadim' }); assert.equal(r.error, 'self_share');
+  r = await call({ action: 'share', id: p2.id, ...auth, login: 'DIMA' }); assert.equal(r.status, 200); assert.deepEqual(r.members.map((m) => m.login), ['dima']);
+  r = await call({ action: 'share', id: p2.id, ...auth, login: 'dima' }); assert.equal(r.members.length, 1);        // повтор не дублирует
+  r = await call({ action: 'me', ...dauth }); assert.equal(r.shared.length, 1); assert.equal(r.shared[0].id, p2.id); assert.equal(r.shared[0].ownerLogin, 'vadim'); assert.ok(!r.projects.some((x) => x.id === p2.id));
+  const g2 = await call({ action: 'get', id: p2.id, ...dauth }); assert.equal(g2.role, 'member');
+  r = await call({ action: 'save', id: p2.id, ...dauth, base: g2.version, data: { items: ['от участника'] } }); assert.equal(r.version, g2.version + 1);
+  r = await call({ action: 'get', id: p2.id, ...auth }); assert.deepEqual(r.data, { items: ['от участника'] }); assert.equal(r.role, 'owner');
+  // выдача доступа не сбивает версию данных (нет ложного конфликта)
+  r = await call({ action: 'share', id: p2.id, ...auth, login: 'dima' });
+  r = await call({ action: 'save', id: p2.id, ...auth, base: g2.version + 1, data: { items: [3] } }); assert.equal(r.status, 200);
+  r = await call({ action: 'rename', id: p2.id, ...dauth, name: 'Захват' }); assert.equal(r.error, 'not_owner');
+  r = await call({ action: 'remove', id: p2.id, ...dauth }); assert.equal(r.error, 'not_owner');
+  r = await call({ action: 'share', id: p2.id, ...dauth, login: 'vadim' }); assert.equal(r.error, 'not_owner');
+  r = await call({ action: 'members', id: p2.id, ...dauth }); assert.equal(r.owner, 'vadim'); assert.equal(r.role, 'member'); assert.equal(r.members.length, 1);
+  r = await call({ action: 'get', id: p1.id, ...dauth }); assert.equal(r.error, 'not_owner');                    // к другим проектам доступа нет
+  // отзыв доступа
+  r = await call({ action: 'unshare', id: p2.id, ...auth, login: 'dima' }); assert.equal(r.members.length, 0);
+  r = await call({ action: 'get', id: p2.id, ...dauth }); assert.equal(r.error, 'not_owner');
+  r = await call({ action: 'me', ...dauth }); assert.equal(r.shared.length, 0);
+  // участник сам отказывается от доступа
+  await call({ action: 'share', id: p2.id, ...auth, login: 'dima' });
+  r = await call({ action: 'leave', id: p2.id, ...dauth }); assert.equal(r.ok, true);
+  r = await call({ action: 'members', id: p2.id, ...auth }); assert.equal(r.members.length, 0);
+  // удаление проекта убирает его у участников
+  await call({ action: 'share', id: p2.id, ...auth, login: 'dima' });
   // удаление убирает из списка
   r = await call({ action: 'remove', id: p2.id, ...auth }); assert.equal(r.ok, true);
+  r = await call({ action: 'me', ...dauth }); assert.equal(r.shared.length, 0);
   r = await call({ action: 'me', ...auth }); assert.equal(r.projects.length, 2);
   // смена пароля отзывает старый токен
   r = await call({ action: 'changePassword', ...auth, password: 'wrong', newPassword: 'newpass1' }); assert.equal(r.error, 'bad_login');

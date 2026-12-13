@@ -2,7 +2,8 @@
 /* Хранилище проектов.
    В облаке — YDB serverless через Document API (совместим с DynamoDB).
    Для тестов и локальной разработки — память процесса (STORE=memory).
-   Интерфейс: get(id), create(item), update(id, fields, expectVersion|null), remove(id).
+   Интерфейс: get(id), create(item), update(id, fields, expectVersion|null, verField='version'), remove(id).
+   expectVersion 0 совпадает и с отсутствующим полем-счётчиком.
    create/update бросают {code:'exists'} / {code:'conflict'} при нарушении условия. */
 
 function memoryStore() {
@@ -15,10 +16,10 @@ function memoryStore() {
       if (m.has(item.id)) throw Object.assign(new Error('exists'), { code: 'exists' });
       m.set(item.id, clone(item));
     },
-    async update(id, fields, expectVersion) {
+    async update(id, fields, expectVersion, verField = 'version') {
       const cur = m.get(id);
       if (!cur) throw Object.assign(new Error('not found'), { code: 'notfound' });
-      if (expectVersion != null && cur.version !== expectVersion) throw Object.assign(new Error('conflict'), { code: 'conflict' });
+      if (expectVersion != null && (cur[verField] ?? 0) !== expectVersion) throw Object.assign(new Error('conflict'), { code: 'conflict' });
       Object.assign(cur, clone(fields));
     },
     async remove(id) { m.delete(id); },
@@ -77,12 +78,15 @@ function ydbStore() {
         throw e;
       }
     },
-    async update(id, fields, expectVersion) {
+    async update(id, fields, expectVersion, verField = 'version') {
       await ensureTable();
       const names = { '#id': 'id' }, values = {}, sets = [];
       Object.entries(fields).forEach(([k, v], i) => { names['#f' + i] = k; values[':f' + i] = v; sets.push(`#f${i} = :f${i}`); });
       let condition = 'attribute_exists(#id)';
-      if (expectVersion != null) { names['#ver'] = 'version'; values[':ev'] = expectVersion; condition += ' AND #ver = :ev'; }
+      if (expectVersion != null) {
+        names['#ver'] = verField; values[':ev'] = expectVersion;
+        condition += expectVersion === 0 ? ' AND (attribute_not_exists(#ver) OR #ver = :ev)' : ' AND #ver = :ev';
+      }
       try {
         await doc.send(new UpdateCommand({ TableName: TABLE, Key: { id }, UpdateExpression: 'SET ' + sets.join(', '),
           ConditionExpression: condition, ExpressionAttributeNames: names, ExpressionAttributeValues: values }));

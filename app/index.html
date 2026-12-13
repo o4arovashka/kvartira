@@ -18,6 +18,10 @@ button{touch-action:manipulation;cursor:pointer;background:var(--bg);border:1px 
 button:hover{border-color:var(--ink)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 input,select{background:var(--bg);border:1px solid var(--ln);border-radius:var(--r);min-height:36px;padding:0 8px;font-size:16px;width:100%}
 h2{font-size:13px;font-weight:600;margin:18px 0 8px;color:var(--mut)}
+details.fold>summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer;min-height:36px;user-select:none}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:12px 0 6px;flex:1}details.fold>summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .15s}
+details.fold:not([open])>summary::after{transform:rotate(-45deg);margin-bottom:0}details.fold>summary small{color:var(--mut);font-weight:400;font-size:12px}
+#lib details.fold:not([open])>summary h2{color:var(--ink);font-weight:500;font-size:15px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -33,14 +37,26 @@ header h1 span{display:block}header h1 #psub{font-size:12px;font-weight:400;colo
 main{display:grid;grid-template-columns:var(--cl,200px) minmax(0,1fr) var(--cr,310px);min-height:0}#lib{grid-column:1}#view{grid-column:2}#insp{grid-column:3}
 #quick{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;overflow-x:auto;z-index:2;scrollbar-width:none;pointer-events:none}#quick::-webkit-scrollbar{display:none}#quick button{pointer-events:auto;flex:none;min-height:34px;font-size:13px;background:var(--bg);box-shadow:0 1px 4px rgba(0,0,0,.15)}#quick:empty{display:none}
 .uip h2{margin-top:16px}.uip .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 10px}.uip label.c{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);min-height:32px}.uip label.c input{width:auto;min-height:0}.uip .th{display:flex;flex-wrap:wrap;gap:8px}.uip .th button{display:flex;gap:6px;align-items:center}.uip .th i{width:16px;height:16px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.25)}.uip .th button[aria-pressed=true]{border:2px solid var(--ink)}.uip input[type=range]{padding:0}.uip .it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;font-size:14px;border-bottom:1px solid var(--ln);min-height:34px}.uip .it button{min-height:30px;padding:0 8px}.uip .it button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc-edge)}
-#dlg>div.wide{width:min(760px,100%)}
+#dlg>div.wide{width:min(760px,100%)}#dlg .mem .kv{align-items:center}
+.uprev{position:sticky;top:-18px;z-index:2;margin:0 -18px 6px;padding:10px 18px 12px;background:var(--bg);border-bottom:1px solid var(--ln);box-shadow:0 6px 10px -8px rgba(0,0,0,.25)}
+.uprev .pv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;font-size:var(--fs)}
+.uprev .pvh{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;border-bottom:1px solid var(--ln);background:var(--bg)}
+.uprev .pvh b{margin-right:auto;font-size:14px}.uprev .pvl{background:var(--pl);padding:8px;display:grid;gap:6px;align-content:start}
+.uprev .pvl .lk{margin:0;background:var(--acc);color:var(--acc-ink);border-color:var(--acc-edge)}.uprev .pvl .rl{display:flex;justify-content:space-between;padding:4px 6px;border-radius:4px;font-size:13px}.uprev .pvl .rl.on{background:var(--acc);color:var(--acc-ink)}
+.uprev .pvs{position:relative;background:var(--scene);min-height:118px;padding:8px}.uprev .pvs .qk{display:flex;gap:6px;flex-wrap:wrap}.uprev .pvs .qk button{min-height:30px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.uprev .pvs .box{position:absolute;left:24%;top:52%;width:34%;height:30%;background:#8a8f99;border:2px solid var(--acc);border-radius:3px}
+.uprev .pvs .rh{position:absolute;left:calc(24% + 34% + 8px);top:calc(52% - 14px);width:30px;height:30px;border-radius:50%;background:var(--acc);color:var(--acc-ink);border:2px solid var(--acc-edge);display:grid;place-items:center;font-size:16px}
+.uprev .pvt{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ln);background:var(--bg)}.uprev .pvt span{text-align:center;padding:8px 2px;font-size:12px}.uprev .pvt span.on{background:var(--acc);color:var(--acc-ink);font-weight:600}
+.uprev .dr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.uprev .dr .st{font-size:13px;color:var(--mut);margin-right:auto}.uprev .dr .st.dirty{color:var(--ink);font-weight:600}
+.uprev .pv button{pointer-events:none}.uprev .dr button:disabled{opacity:.45}
+@media (max-width:600px){.uprev .pv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.uprev .pvl .rl+.rl,.uprev .pvh .tog+button{display:none}.uprev .pvs{min-height:84px}.uprev .qk button+button{display:none}.uprev .pvl .rl{font-size:12px}.uprev .pvl .lk{font-size:13px;padding:0 6px}.uprev .dr .st{flex-basis:100%}}
 aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
 #lib button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;border-radius:4px;background:none;padding:6px 8px;min-height:34px}
 #lib button:hover{background:var(--bg)}#lib small{color:var(--mut);white-space:nowrap}
 #view{position:relative;background:var(--scene);overflow:hidden;touch-action:none}
 #view canvas{display:block;width:100%;height:100%}
 #labels{position:absolute;inset:0;pointer-events:none}
-#labels div{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:12px;line-height:1.25;white-space:nowrap;color:#141414;background:rgba(255,255,255,.82);padding:2px 6px;border-radius:4px}
+#labels div{position:absolute;left:0;top:0;will-change:transform;text-align:center;font-size:12px;line-height:1.25;white-space:nowrap;color:#141414;background:rgba(255,255,255,.82);padding:2px 6px;border-radius:4px}
 #labels b{font-weight:600}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);padding:20px;text-align:center}
 #rotH{position:absolute;width:44px;height:44px;min-height:0;padding:0;margin:-22px 0 0 -22px;border-radius:50%;background:var(--acc);color:var(--acc-ink);border:2px solid var(--acc-edge);font-size:22px;line-height:1;touch-action:none;cursor:grab;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.25)}#rotH[hidden]{display:none}
@@ -65,7 +81,7 @@ aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
  aside{position:absolute;left:0;right:0;bottom:0;max-height:min(68%,560px);z-index:6;border-radius:14px 14px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.25);transform:translateY(110%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
  aside.open{transform:none;visibility:visible;transition:transform .22s ease}
  aside::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--ln);margin:8px auto 0}
- #lib{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}#lib .lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 8px}#lib .lg h2{grid-column:1/-1}#lib button{min-height:44px}
+ #lib{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}#lib .fb{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 8px}#lib button{min-height:44px}
  #hint{display:none}#tabs{display:grid}#selbar:not([hidden]){display:flex}#place{font-size:13px}
 }
 </style>
@@ -117,7 +133,8 @@ aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
 </style>
 <div id="dlg"><div id="dlgIn"></div></div>
 <div id="toast" hidden role="status"></div>
-<style>#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141414;color:#fff;padding:9px 14px;border-radius:8px;z-index:20;font-size:14px;max-width:calc(100% - 24px)}#toast[hidden]{display:none}</style>
+<style>#diag{position:fixed;left:6px;top:calc(env(safe-area-inset-top) + 56px);z-index:30;background:rgba(20,20,20,.82);color:#fff;font:11px/1.45 ui-monospace,monospace;padding:5px 7px;border-radius:6px;pointer-events:auto;max-width:calc(100% - 12px)}#diag button{min-height:22px;font-size:11px;padding:0 6px;margin:3px 4px 0 0;background:#333;color:#fff;border-color:#555}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#141414;color:#fff;padding:9px 14px;border-radius:8px;z-index:20;font-size:14px;max-width:calc(100% - 24px)}#toast[hidden]{display:none}</style>
 <style>
 #home{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
 #home[hidden],#home [hidden]{display:none!important}
@@ -160,6 +177,7 @@ aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
  <div id="hUser" hidden>
   <div class="ubar"><span>Вы вошли как <b id="uLogin"></b></span><span class="sp"></span><button id="uPass" type="button">Сменить пароль</button><button id="uOut" type="button">Выйти</button></div>
   <div class="card"><h2>Мои квартиры</h2><div class="rec" id="myList"></div><p class="msg" id="myMsg"></p></div>
+  <div class="card" id="shCard" hidden><h2>Доступные мне</h2><p class="note" style="margin:0 0 6px">Квартиры других людей, которые открыли вам доступ. Их можно редактировать.</p><div class="rec" id="shList"></div></div>
   <div class="cols">
    <form id="fNew" autocomplete="off"><h2>Новая квартира</h2>
     <label>Название<input id="nName" required maxlength="60" placeholder="Например: Шенкурский, Дача, Офис"></label>
@@ -354,9 +372,13 @@ const roomName=r=>S.rn[r.id]||r.n;
 /* ---------- three.js ---------- */
 const view=$('#view');
 let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){$('#msg').textContent='Браузер не поддерживает WebGL — 3D-модель недоступна.';throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})}catch(e){$('#msg').textContent='Браузер не поддерживает WebGL — 3D-модель недоступна.';throw e}
+const capDpr=()=>Math.min(window.devicePixelRatio||1,matchMedia('(max-width:900px)').matches?1.75:2);
+renderer.setPixelRatio(capDpr());
+/* фон сцены берём из CSS (--scene), холст непрозрачный: меньше композитинга и мерцаний на телефонах */
+const syncClear=()=>{try{renderer.setClearColor(new THREE.Color(getComputedStyle(document.getElementById('view')).backgroundColor),1)}catch(e){}};syncClear();
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+const dirtyShadow=()=>{renderer.shadowMap.needsUpdate=true};
 view.prepend(renderer.domElement);$('#msg').remove();
 const cv=renderer.domElement;
 const scene=new THREE.Scene();
@@ -401,15 +423,15 @@ const texSize=id=>FLOORS[id].p==='plank'?1.2:FLOORS[id].p==='tile'?FLOORS[id].s:
 function clear(g){while(g.children.length){const c=g.children.pop();c.traverse(o=>{if(o.geometry&&![BOX,CYL,CONE,SPH].includes(o.geometry))o.geometry.dispose();if(o.material&&!Array.isArray(o.material)&&o.material.userData.own){o.material.map&&o.material.map.dispose();o.material.dispose()}})}}
 
 function buildSlab(){clear(G.slab);
- for(const[a,b,c,d]of SLABS){const m=new THREE.Mesh(BOX,mat('#9b9a95',{r:.95}));m.scale.set(b-a,0.2,d-c);m.position.set((a+b)/2,-0.1,-(c+d)/2);m.receiveShadow=true;G.slab.add(m)}}
+ for(const[a,b,c,d]of SLABS){const m=new THREE.Mesh(BOX,mat('#9b9a95',{r:.95}));m.scale.set(b-a,0.2,d-c);m.position.set((a+b)/2,-0.13,-(c+d)/2);m.receiveShadow=true;G.slab.add(m)}dirtyShadow()}
 function buildFloors(){clear(G.floors);
  for(const r of ROOMS){const fid=S.fl[r.id]||'concrete',S0=texSize(fid),hl=sel&&sel.k==='room'&&sel.id===r.id;
   for(const[a,b,c,d]of r.r){const w=b-a,h=d-c,t=floorTex(fid).clone();t.needsUpdate=true;t.repeat.set(w/S0,h/S0);t.offset.set(a/S0,c/S0);
-   const m=new THREE.MeshStandardMaterial({map:t,roughness:.8,emissive:hl?0x403800:0});m.userData.own=1;
-   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.rotation.x=-Math.PI/2;p.position.set(a+w/2,0.002,-(c+h/2));p.receiveShadow=true;p.userData={kind:'room',id:r.id};G.floors.add(p)}}
-}
+   const m=new THREE.MeshStandardMaterial({map:t,roughness:.8,emissive:hl?0x403800:0,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});m.userData.own=1;
+   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.rotation.x=-Math.PI/2;p.position.set(a+w/2,0,-(c+h/2));p.receiveShadow=true;p.userData={kind:'room',id:r.id};G.floors.add(p)}}
+ dirtyShadow()}
 const cutH=()=>U.cut==='full'?S.H:U.cut==='mid'?1.2:0.12;
-function buildWalls(){clear(G.walls);clear(G.doors);
+function buildWalls(){clear(G.walls);clear(G.doors);dirtyShadow();
  const Hc=cutH();
  const side=mat(S.wc,{r:.92}),capB=mat('#34342f',{r:.9}),capP=mat('#9a9890',{r:.9}),rail=mat('#c9c8c2',{r:.8});
  const hiS=mat(tint(S.wc,0)+'',{r:.92,em:0x6b5c00});
@@ -453,7 +475,7 @@ function doorLeaf(w,o,top){
  if(ox){leaf.scale.set(W,lh,0.04)}else{leaf.scale.set(0.04,lh,W)}
  leaf.position.set(mx,lh/2,-my);leaf.castShadow=true;G.doors.add(leaf);
  const pts=[];const a0=Math.atan2(cy_,cx_),a1=Math.atan2(oy,ox);let da=a1-a0;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
- for(let i=0;i<=24;i++){const a=a0+da*i/24;pts.push(new THREE.Vector3(hx+Math.cos(a)*W,0.006,-(hy+Math.sin(a)*W)))}
+ for(let i=0;i<=24;i++){const a=a0+da*i/24;pts.push(new THREE.Vector3(hx+Math.cos(a)*W,0.012,-(hy+Math.sin(a)*W)))}
  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x55554f,dashSize:.06,gapSize:.04}));ln.computeLineDistances();ln.raycast=()=>{};G.doors.add(ln);
 }
 
@@ -498,12 +520,14 @@ const B={
 };
 const itemObj=new Map();
 let helper=null;
-function buildItem(it){const old=itemObj.get(it.id);if(old){G.items.remove(old)}
+function buildItem(it){dirtyShadow();const old=itemObj.get(it.id);if(old){G.items.remove(old)}
  const g=new THREE.Group();(B[it.t]||B.box)(g,it.w,it.d,it.h,it.c);g.userData={kind:'item',id:it.id};placeItem(g,it);G.items.add(g);itemObj.set(it.id,g);return g}
-function placeItem(g,it){g.position.set(it.x,it.e||0,-it.y);g.rotation.y=it.rot*D2R}
+function placeItem(g,it){g.position.set(it.x,it.e||0,-it.y);g.rotation.y=it.rot*D2R;dirtyShadow()}
 function buildItems(){G.items.clear();itemObj.clear();S.items.forEach(buildItem)}
-function updHelper(){if(helper){scene.remove(helper);helper.dispose?.();helper=null}
- if(sel&&sel.k==='item'){const g=itemObj.get(sel.id);if(g){helper=new THREE.BoxHelper(g,0xd9b400);scene.add(helper)}}}
+function updHelper(){const g=sel&&sel.k==='item'&&itemObj.get(sel.id);dirtyShadow();
+ if(helper&&g&&helper.object===g){helper.update();return}
+ if(helper){scene.remove(helper);helper.dispose?.();helper=null}
+ if(g){helper=new THREE.BoxHelper(g,0xd9b400);scene.add(helper)}}
 
 /* ---------- камера, управление ---------- */
 let down=null,drag=null;
@@ -566,7 +590,7 @@ function camFor(T,radius){const vf=cam.fov*D2R/2,d=radius/Math.tan(vf)/Math.min(
 function roomBox(r){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[a,b,c,d]of r.r){x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d)}return{x0,x1,y0,y1}}
 function focusRoom(id){const r=ROOMS.find(q=>q.id===id);if(!r)return;const b=roomBox(r),T=new THREE.Vector3((b.x0+b.x1)/2,0.4,-(b.y0+b.y1)/2);
  const rad=Math.hypot(b.x1-b.x0,b.y1-b.y0)/2*1.08+0.5;flyTo(T,camFor(T,rad))}
-function fitDist(T,dir,pts,m=0.9){const c=cam.clone(),V=new THREE.Vector3();let lo=1,hi=400;
+function fitDist(T,dir,pts,m=0.9){const c=cam.clone(),V=new THREE.Vector3();c.near=0.05;c.far=5000;let lo=1,hi=400;
  for(let i=0;i<28;i++){const d=(lo+hi)/2;c.position.copy(T).addScaledVector(dir,d);c.lookAt(T);c.updateMatrixWorld();c.updateProjectionMatrix();
   let ok=true;for(const p of pts){V.copy(p).project(c);if(V.z>1||Math.abs(V.x)>m||Math.abs(V.y)>m){ok=false;break}}if(ok)hi=d;else lo=d}return hi}
 function setView(v,instant){U.view=v;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[a,b,c,d]of SLABS){x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d)}
@@ -585,7 +609,8 @@ function buildLabels(){const nar=view.clientWidth<600||view.clientHeight<420;lab
 const V=new THREE.Vector3();
 function placeLabels(){if(!U.lab)return;const w=cv.clientWidth,h=cv.clientHeight;
  for(const el of labs.children){const r=ROOMS.find(q=>q.id===el.dataset.r),[a,b,c,d]=r.r[0];V.set((a+b)/2,0.05,-(c+d)/2).project(cam);
-  const ok=V.z<1&&Math.abs(V.x)<1.05&&Math.abs(V.y)<1.05;el.style.display=ok?'':'none';el.style.left=((V.x+1)/2*w)+'px';el.style.top=((1-V.y)/2*h)+'px'}}
+  const ok=V.z<1&&Math.abs(V.x)<1.05&&Math.abs(V.y)<1.05,dv=ok?'':'none';if(el.style.display!==dv)el.style.display=dv;if(!ok)continue;
+  const tr=`translate3d(${Math.round((V.x+1)/2*w)}px,${Math.round((1-V.y)/2*h)}px,0) translate(-50%,-50%)`;if(el._t!==tr){el._t=tr;el.style.transform=tr}}}
 
 /* ---------- рендер по запросу ---------- */
 let pend=false;
@@ -597,11 +622,15 @@ function xray(){const on=sel&&sel.k==='room'&&U.view==='3d';let b,rc,dir,hx;
  for(const m of G.walls.children){if(!m.userData.mat)m.userData.mat=m.material;let x=false;
   if(on){const px=m.position.x,py=-m.position.z,sx=m.scale.x/2,sy=m.scale.z/2,E=1.0;
    if(px+sx>b.x0-E&&px-sx<b.x1+E&&py+sy>b.y0-E&&py-sy<b.y1+E){const s=(px-rc.x)*dir.x+(py-rc.y)*dir.y;x=s>0.35}}
-  m.material=x?XR:m.userData.mat;m.castShadow=!x}}
-function frame(){pend=false;xray();renderer.render(scene,cam);placeLabels();placeRotH()}
+  const nm=x?XR:m.userData.mat;if(m.material!==nm){m.material=nm;m.castShadow=!x;dirtyShadow()}}}
+const TV=new THREE.Vector3();let diag=null;
+function frame(){pend=false;const t0=performance.now();
+ const dist=cam.position.distanceTo(controls.target),nn=Math.min(5,Math.max(0.05,dist*0.04)),ff=dist*3+60;
+ if(Math.abs(cam.near-nn)>nn*0.1||Math.abs(cam.far-ff)>ff*0.1){cam.near=nn;cam.far=ff;cam.updateProjectionMatrix()}
+ xray();renderer.render(scene,cam);placeLabels();placeRotH();if(diag)diag.frame(performance.now()-t0)}
 function req(){if(!pend){pend=true;requestAnimationFrame(frame)}}
 let fitted=false,lastO=null;
-new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!fitted){fitted=true;buildLabels();setView(U.view||'3d',true)}else{const o=w>h;if(o!==lastO){buildLabels();if(!sel||sel.k!=='room')setView(U.view,true)}}lastO=w>h;req()}).observe(view);
+new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;const pr=capDpr();if(renderer.getPixelRatio()!==pr)renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(diag)diag.resizes++;dirtyShadow();frame();if(!fitted){fitted=true;buildLabels();setView(U.view||'3d',true)}else{const o=w>h;if(o!==lastO){buildLabels();if(!sel||sel.k!=='room')setView(U.view,true)}}lastO=w>h;req()}).observe(view);
 
 /* ---------- выбор и изменения ---------- */
 function select(s,o={}){if(MOB.matches)sheet(null);const prevWall=sel&&sel.k==='wall',prevRoom=sel&&sel.k==='room',prevId=sel&&sel.id;sel=s;
@@ -617,7 +646,7 @@ function addItem(t){if(MOB.matches)sheet(null);const T=controls.target;let x=sna
  const r=sel&&sel.k==='room'?ROOMS.find(q=>q.id===sel.id):ROOMS.find(inR)||ROOMS[0];
  if(!(sel&&sel.k!=='room'&&inR(r))){const[a,b,c,d]=r.r[0];x=snap((a+b)/2);y=snap((c+d)/2)}
  pushHist();const it=mkItem(t,x,y,0);S.items.push(it);buildItem(it);save();select({k:'item',id:it.id})}
-function delItem(id){pushHist();S.items=S.items.filter(i=>i.id!==id);const g=itemObj.get(id);if(g)G.items.remove(g);itemObj.delete(id);save();select(null)}
+function delItem(id){pushHist();S.items=S.items.filter(i=>i.id!==id);const g=itemObj.get(id);if(g)G.items.remove(g);itemObj.delete(id);dirtyShadow();save();select(null)}
 function dupItem(id){const s=getItem(id);if(!s)return;pushHist();const it=Object.assign({},s,{id:'i'+(uid++),x:snap(s.x+.3),y:snap(s.y-.3)});S.items.push(it);buildItem(it);save();select({k:'item',id:it.id})}
 function rotItem(id,da){const it=getItem(id);pushHist();it.rot=((it.rot+da)%360+360)%360;placeItem(itemObj.get(id),it);updHelper();save();renderInsp();req()}
 
@@ -690,10 +719,19 @@ let confirmMissing=false;
 function renderMy(){const el=$('#my');if(!el)return;
  el.innerHTML=S.my.length?`<h2>Мои вещи</h2>`+S.my.map(m=>`<div class="my"><button data-my="${esc(m.id)}" title="Поставить в квартиру"><span>${esc(m.n)}</span><small>${Math.round(m.w*100)}×${Math.round(m.d*100)}×${Math.round(m.h*100)}</small></button><button class="x" data-mydel="${esc(m.id)}" aria-label="Убрать из списка">✕</button></div>`).join(''):''}
 
+/* ---------- сворачиваемые разделы: заголовок h2 + содержимое → <details>, состояние запоминается ---------- */
+const FOLD=LS.get('kv3d.fold')||{};
+function foldify(el,key,defOpen,count){const h=el.querySelector(':scope>h2');if(!h||el.querySelector(':scope>details.fold'))return;
+ const d=document.createElement('details');d.className='fold';d.dataset.fold=key;d.open=FOLD[key]??defOpen;
+ const sm=document.createElement('summary');sm.appendChild(h);if(count!=null){const c=document.createElement('small');c.textContent=count;sm.appendChild(c)}
+ const body=document.createElement('div');body.className='fb';while(el.firstChild)body.appendChild(el.firstChild);d.append(sm,body);el.appendChild(d);
+ d.addEventListener('toggle',()=>{FOLD[key]=d.open;LS.set('kv3d.fold',FOLD)})}
+
 /* ---------- панели ---------- */
 const lib=$('#lib');
 const GROUPS=[...new Set(Object.values(CAT).map(c=>c.g))];
 lib.insertAdjacentHTML('beforeend',GROUPS.map((gr,gi)=>`<div class="lg" data-ui="g${gi}"><h2>${gr}</h2>`+Object.entries(CAT).filter(([,c])=>c.g===gr).map(([k,c])=>`<button data-add="${k}" data-ui="i-${k}"><span>${c.n}</span><small>${Math.round(c.w*100)}×${Math.round(c.d*100)}</small></button>`).join('')+'</div>').join(''));
+lib.querySelectorAll('.lg').forEach((g,gi)=>foldify(g,'g'+gi,gi===0,g.querySelectorAll('[data-add]').length));
 lib.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='bLink'){confirmMissing=false;return linkDlg()}
  if(b.dataset.add)return addItem(b.dataset.add);
@@ -732,8 +770,8 @@ function renderInsp(){
   const by={};for(const r of ROOMS){const k=S.fl[r.id]||'concrete';by[k]=(by[k]||0)+area(r)}
   const z=+U.z||0,pk=+U.pack||0;
   insp.innerHTML=`<h2>Квартира</h2><div class="row" style="grid-template-columns:1fr 1fr"><div><p class="big" style="margin:0">${f1(tot)} м²</p><span class="note">общая без балкона</span></div><div><p class="big" style="margin:0">${f1(live)} м²</p><span class="note">жилая</span></div></div>
-  <div data-ui="s-project">${PJ?`<h2>Проект «${esc(PJ.name)}»</h2><p class="note" style="margin:0 0 8px">${PJ.owned&&AUTH?'Квартира в аккаунте «'+esc(AUTH.login)+'». ':''}Изменения сохраняются в облаке и появляются на других ваших устройствах.</p>
-   <div class="acts" style="margin-top:0"><button data-act="plink">Ссылка на проект</button>${PJ.owned&&AUTH?'<button data-act="pren">Переименовать</button>':''}${PJ.token&&!PJ.owned?'<button data-act="ppin">Сменить PIN</button>':''}<button data-act="pdel">Удалить проект</button></div>`:(API&&localMode?`<p class="note">Работа без синхронизации: данные только в этом браузере. Чтобы открыть их на других устройствах, создайте квартиру в «Разделах» с переносом расстановки.</p>`:'')}</div>
+  <div data-ui="s-project">${PJ?`<h2>Проект «${esc(PJ.name)}»</h2><p class="note" style="margin:0 0 8px">${PJ.role==='member'?'Доступ открыл «'+esc(PJ.ownerLogin||'владелец')+'». ':PJ.owned&&AUTH?'Квартира в аккаунте «'+esc(AUTH.login)+'». ':''}Изменения сохраняются в облаке и появляются на других ваших устройствах.</p>
+   <div class="acts" style="margin-top:0"><button data-act="plink">Ссылка на проект</button>${PJ.role==='owner'&&AUTH?'<button data-act="pshare">Доступ</button><button data-act="pren">Переименовать</button>':''}${PJ.token&&!PJ.owned?'<button data-act="ppin">Сменить PIN</button>':''}${PJ.role==='member'?'<button data-act="pleave">Отказаться от доступа</button>':'<button data-act="pdel">Удалить проект</button>'}</div>`:(API&&localMode?`<p class="note">Работа без синхронизации: данные только в этом браузере. Чтобы открыть их на других устройствах, создайте квартиру в «Разделах» с переносом расстановки.</p>`:'')}</div>
   <div data-ui="s-rooms"><h2>Помещения</h2>${ROOMS.map(r=>`<button class="rl" data-room="${r.id}">${swatch(FLOORS[S.fl[r.id]||'concrete'].c)}<span>${esc(r.num)} · ${esc(roomName(r))}</span><span>${f1(area(r))} м²</span></button>`).join('')}</div>
   <div data-ui="s-floor"><h2>Покрытие пола — расчёт</h2><div class="row" style="grid-template-columns:1fr 1fr"><label>Запас, %<input type="number" min="0" max="30" data-u="z" value="${z}"></label><label>м² в упаковке<input type="number" min="0" step="0.01" data-u="pack" value="${pk}"></label></div>
   ${Object.entries(by).map(([k,a])=>{const need=a*(1+z/100);return`<div class="kv"><span>${swatch(FLOORS[k].c)} ${FLOORS[k].n}</span><span><b>${f1(need)} м²</b>${pk>0?`<br><small>${Math.ceil(need/pk)} уп.</small>`:''}</span></div>`}).join('')}</div>
@@ -744,6 +782,7 @@ function renderInsp(){
   ${S.rm.length?`<p class="note">Демонтировано перегородок: ${S.rm.length}</p><div class="acts"><button data-act="restore">Вернуть все перегородки</button></div>`:''}</div>
   <div data-ui="s-notes"><p class="note">Тёмный торец стены — несущая, светлый — перегородка. Клик по полу или по строке в списке — приблизить комнату и выбрать покрытие; Esc или «Вся» — назад к общему виду.</p>
   <p class="note">Геометрия снята с плана БТИ (±5 см), мебель расставлена для примера.</p></div>`;
+  const FD={'s-project':1,'s-rooms':1};insp.querySelectorAll('[data-ui^="s-"]').forEach(el=>foldify(el,el.dataset.ui,!!FD[el.dataset.ui],el.dataset.ui==='s-rooms'?ROOMS.length:null));
  }
  syncBar();renderSel();
 }
@@ -770,9 +809,22 @@ insp.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
  else if(a==='ppin'&&PJ){openDlg(`<h3>Сменить PIN</h3><p class="note">На других устройствах нужно будет войти с новым PIN.</p><form id="cpF" class="lfm"><label>Новый PIN<input id="cp1" type="password" inputmode="numeric" minlength="4" maxlength="32" required></label><label>Ещё раз<input id="cp2" type="password" inputmode="numeric" minlength="4" maxlength="32" required></label><p class="note" id="cpO"></p><div class="acts"><button type="submit" class="lk2">Сменить</button><button type="button" data-x>Отмена</button></div></form>`);
   $('#cpF').onsubmit=async ev=>{ev.preventDefault();if($('#cp1').value!==$('#cp2').value){$('#cpO').textContent='PIN-коды не совпадают.';return}
    try{const r=await api({action:'changePin',id:PJ.id,...pcred(),newPin:$('#cp1').value});PJ.token=r.token;regPut(PJ);closeDlg();note('PIN изменён')}catch(err){$('#cpO').textContent=errText(err)}}}
+ else if(a==='pshare'&&PJ)shareDlg();
+ else if(a==='pleave'&&PJ){openDlg(`<h3>Отказаться от доступа к «${esc(PJ.name)}»?</h3><p class="note">Квартира пропадёт из «Доступные мне». Сама квартира и ваши правки останутся у владельца.</p><div class="acts"><button id="plY">Отказаться</button><button data-x>Отмена</button></div><p class="note" id="plO"></p>`);
+  $('#plY').onclick=async()=>{try{await api({action:'leave',id:PJ.id,...cred()});LS.del('kv3d.p.'+PJ.id);LS.del('kv3d.lastProj');closeDlg();leave();openHome('','');loadMine('Вы отказались от доступа.')}catch(err){$('#plO').textContent=errText(err)}}}
  else if(a==='pdel'&&PJ){openDlg(`<h3>Удалить «${esc(PJ.name)}»?</h3><p class="note">Проект удалится с сервера и со всех устройств. Восстановить его будет нельзя. Сначала можно сделать «Экспорт».</p><div class="acts"><button id="pdY">Удалить навсегда</button><button data-x>Отмена</button></div><p class="note" id="pdO"></p>`);
   $('#pdY').onclick=async()=>{try{await api({action:'remove',id:PJ.id,...pcred()});const id=PJ.id;regDel(id);LS.del('kv3d.p.'+id);closeDlg();leave();openHome('', '');hMsg('oMsg','Проект удалён.')}catch(err){$('#pdO').textContent=errText(err)}}}
 });
+/* совместный доступ: владелец открывает квартиру другим аккаунтам по логину */
+async function shareDlg(){if(!PJ||PJ.role!=='owner')return;const pid=PJ.id;
+ const draw=(L,msg,err)=>{if(!PJ||PJ.id!==pid)return;openDlg(`<h3>Доступ к «${esc(PJ.name)}»</h3><p class="note" style="margin-top:0">Люди с доступом видят квартиру у себя в «Доступные мне» и могут менять расстановку. Переименовать, удалить и раздавать доступ можете только вы. У человека должен быть аккаунт на этом сайте.</p>
+  <div class="mem">${L==null?'<p class="note">Загружаю…</p>':L.length?L.map(m=>`<div class="kv"><span>${esc(m.login)}</span><button data-unshare="${esc(m.login)}" aria-label="Закрыть доступ ${esc(m.login)}">Закрыть доступ</button></div>`).join(''):'<p class="note">Пока доступ есть только у вас.</p>'}</div>
+  <form id="shF" class="lfm" autocomplete="off" style="margin-top:12px"><label>Логин человека<input id="shL" required minlength="3" maxlength="40" autocapitalize="off" spellcheck="false"></label><div class="acts"><button type="submit" class="lk2">Открыть доступ</button><button type="button" data-x>Готово</button></div></form><p class="note${err?' err':''}" id="shO">${esc(msg||'')}</p>`);
+  $('#shF').onsubmit=async ev=>{ev.preventDefault();const l=$('#shL').value.trim();$('#shO').textContent='Открываю…';
+   try{const r=await api({action:'share',id:pid,...cred(),login:l});draw(r.members,'Доступ открыт для «'+l+'».')}catch(e){$('#shO').textContent=errText(e)}};
+  dIn.querySelectorAll('[data-unshare]').forEach(b=>b.onclick=async()=>{const l=b.dataset.unshare;b.disabled=true;
+   try{const r=await api({action:'unshare',id:pid,...cred(),login:l});draw(r.members,'Доступ для «'+l+'» закрыт.')}catch(e){b.disabled=false;$('#shO').textContent=errText(e)}})};
+ draw(null);try{const r=await api({action:'members',id:pid,...cred()});draw(r.members)}catch(e){draw([],errText(e),1)}}
 let colorHist=false;
 insp.addEventListener('input',e=>{const t=e.target;
  if(t.type==='color'){if(!colorHist){pushHist();colorHist=true}
@@ -806,35 +858,36 @@ const regPut=e=>{const L=reg().filter(x=>x.id!==e.id);L.unshift({id:e.id,name:e.
 const regDel=id=>LS.set(REG,reg().filter(x=>x.id!==id));
 async function api(body){let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})}catch(e){const er=new Error('offline');er.status=0;throw er}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok){const er=new Error(j.error||'http_'+r.status);er.status=r.status;er.data=j;throw er}return j}
-const ERR={login_taken:'Такой логин уже занят — выберите другой.',bad_login:'Неверный логин или пароль.',bad_login_name:'Логин — от 3 до 40 символов.',bad_password:'Пароль — от 6 символов.',not_owner:'Это не ваша квартира.',owned_by_other:'Эта квартира уже подключена к другому аккаунту.',too_many_projects:'Достигнут лимит квартир в аккаунте (50).',busy:'Сервер занят, повторите.',admin_disabled:'Вход администратора не настроен: нужен секрет ADMIN_PASSWORD в репозитории.',admin_wrong:'Неверный пароль администратора.',bad_ui:'Некорректные настройки вида.',bad_name:'Название — от 2 до 60 символов.',bad_pin:'PIN — от 4 до 32 символов.',exists:'Квартира с таким названием уже есть. Придумайте другое название или откройте её слева.',not_found:'Квартира с таким названием не найдена. Проверьте название или создайте новую.',wrong_pin:'Неверный PIN.',offline:'Нет связи с сервером. Проверьте интернет.',too_large:'Проект слишком большой для сохранения.',unauthorized:'Доступ устарел — войдите заново.',server_error:'Сервер временно недоступен. Попробуйте позже.'};
+const ERR={user_not_found:'Аккаунт с таким логином не найден — пусть человек сначала зарегистрируется.',self_share:'Это ваш собственный логин.',too_many_members:'Достигнут лимит: 20 человек на квартиру.',too_many_shared:'У этого человека уже слишком много чужих квартир.',login_taken:'Такой логин уже занят — выберите другой.',bad_login:'Неверный логин или пароль.',bad_login_name:'Логин — от 3 до 40 символов.',bad_password:'Пароль — от 6 символов.',not_owner:'Это не ваша квартира.',owned_by_other:'Эта квартира уже подключена к другому аккаунту.',too_many_projects:'Достигнут лимит квартир в аккаунте (50).',busy:'Сервер занят, повторите.',admin_disabled:'Вход администратора не настроен: нужен секрет ADMIN_PASSWORD в репозитории.',admin_wrong:'Неверный пароль администратора.',bad_ui:'Некорректные настройки вида.',bad_name:'Название — от 2 до 60 символов.',bad_pin:'PIN — от 4 до 32 символов.',exists:'Квартира с таким названием уже есть. Придумайте другое название или откройте её слева.',not_found:'Квартира с таким названием не найдена. Проверьте название или создайте новую.',wrong_pin:'Неверный PIN.',offline:'Нет связи с сервером. Проверьте интернет.',too_large:'Проект слишком большой для сохранения.',unauthorized:'Доступ устарел — войдите заново.',server_error:'Сервер временно недоступен. Попробуйте позже.'};
 const errText=e=>{const d=e.data||{};if(e.message==='locked')return`Слишком много неверных попыток. Повторите через ${Math.max(1,Math.ceil((d.retryAfter||60)/60))} мин.`;
  let t=ERR[e.message]||('Ошибка: '+e.message);if(['wrong_pin','admin_wrong','bad_login'].includes(e.message)&&d.attemptsLeft!=null)t+=d.attemptsLeft?` Осталось попыток до паузы: ${d.attemptsLeft}.`:' Следующая ошибка включит паузу.';return t};
 let pushT=0,busy=false;
-function setSync(st){const b=$('#sync');if(!PJ){b.hidden=true;return}b.hidden=false;b.dataset.s=st;
+function setSync(st){const b=$('#sync');if(!PJ){b.hidden=true;b.dataset.s='';return}if(b.dataset.s===st&&!b.hidden)return;b.hidden=false;b.dataset.s=st;
  b.textContent={ok:'Синхронизировано',saving:'Сохранение…',dirty:'Есть изменения',offline:'Офлайн — сохранится позже',conflict:'Конфликт версий',error:'Ошибка синхронизации'}[st]||''}
 function schedulePush(){if(!PJ)return;PJ.dirty=JSON.stringify(S)!==PJ.synced;if(!PJ.dirty){if(!busy)setSync('ok');return}setSync('dirty');clearTimeout(pushT);pushT=setTimeout(()=>push(),1200)}
 async function push(force){if(!PJ||busy)return;if(!PJ.dirty&&!force)return;busy=true;setSync('saving');const snap=JSON.stringify(S),pid=PJ.id;
  try{const r=await api({action:'save',id:PJ.id,...pcred(),data:JSON.parse(snap),base:PJ.version,force:!!force});
   if(!PJ||PJ.id!==pid)return;PJ.version=r.version;PJ.synced=snap;PJ.dirty=JSON.stringify(S)!==snap;flush();setSync(PJ.dirty?'dirty':'ok');if(PJ.dirty){clearTimeout(pushT);pushT=setTimeout(()=>push(),800)}}
- catch(e){if(!PJ||PJ.id!==pid)return;if(e.status===409)conflict(e.data);else if(e.status===401||e.status===404)lostAccess(e);else{setSync(e.status?'error':'offline');clearTimeout(pushT);pushT=setTimeout(()=>push(),15000)}}
+ catch(e){if(!PJ||PJ.id!==pid)return;if(e.status===409)conflict(e.data);else if(e.status===401||e.status===404||(e.status===403&&PJ.role==='member'))lostAccess(e);else{setSync(e.status?'error':'offline');clearTimeout(pushT);pushT=setTimeout(()=>push(),15000)}}
  finally{busy=false}}
 async function pull(){if(!PJ||busy||PJ.dirty||document.hidden||drag||placing)return;const pid=PJ.id;
  try{const r=await api({action:'get',id:PJ.id,...pcred(),since:PJ.version});if(!PJ||PJ.id!==pid||PJ.dirty||busy)return;
   if(!r.unchanged){applyRemote(r.data,r.version);note('Обновлено с другого устройства')}setSync('ok')}
- catch(e){if(!PJ||PJ.id!==pid)return;if(e.status===401||e.status===404)lostAccess(e);else setSync(e.status?'error':'offline')}}
+ catch(e){if(!PJ||PJ.id!==pid)return;if(e.status===401||e.status===404||(e.status===403&&PJ.role==='member'))lostAccess(e);else setSync(e.status?'error':'offline')}}
 function applyRemote(data,version){const keep=sel;S=normState(data);PJ.version=version;PJ.synced=JSON.stringify(S);PJ.dirty=false;hist=[];fut=[];resetUid();
  sel=keep&&keep.k==='item'&&getItem(keep.id)?keep:null;rebuildAll();flush()}
 function conflict(d){setSync('conflict');openDlg(`<h3>Проект изменён на другом устройстве</h3><p class="note">На сервере есть версия от ${esc(new Date(d.updatedAt||Date.now()).toLocaleString('ru-RU'))}, а здесь — несохранённые изменения на основе более старой.</p><div class="acts"><button id="cfT">Взять версию с сервера</button><button id="cfM">Оставить мою и перезаписать</button></div>`);
  $('#cfT').onclick=()=>{applyRemote(d.data,d.version);closeDlg();setSync('ok')};$('#cfM').onclick=()=>{closeDlg();push(true)}}
-function lostAccess(e){const nm=PJ.name,owned=PJ.owned;LS.del('kv3d.p.'+PJ.id);if(!owned)regDel(PJ.id);leave();
+function lostAccess(e){const nm=PJ.name,owned=PJ.owned,member=PJ.role==='member';LS.del('kv3d.p.'+PJ.id);if(!owned)regDel(PJ.id);LS.del('kv3d.lastProj');leave();
+ if(member&&e.status!==401){openHome('',e.status===404?'Квартира удалена владельцем.':'Владелец закрыл вам доступ к «'+nm+'».');return}
  if(owned&&e.status===401){AUTH=null;LS.del('kv3d.user');openHome('','Пароль аккаунта был изменён — войдите снова.')}
  else openHome(owned?'':nm,e.status===404?'Квартира не найдена — возможно, её удалили.':e.message==='not_owner'?ERR.not_owner:'PIN был изменён на другом устройстве — введите новый.')}
 let noteT;function note(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>el.hidden=true,2600)}
 function enter(meta,data,version){
- const c=LS.get('kv3d.p.'+meta.id);PJ={id:meta.id,name:meta.name,token:meta.token||null,owned:!!meta.owned,version,dirty:false,synced:''};let st=data,later=null;
+ const c=LS.get('kv3d.p.'+meta.id);PJ={id:meta.id,name:meta.name,token:meta.token||null,owned:!!meta.owned,role:meta.role||(meta.owned?'owner':'pin'),ownerLogin:meta.ownerLogin||'',version,dirty:false,synced:''};let st=data,later=null;
  if(c&&c.dirty&&c.S){st=c.S;PJ.dirty=true;if(c.version!==version){PJ.version=c.version;later={data,version,updatedAt:meta.updatedAt}}}
  S=normState(st);PJ.synced=PJ.dirty?'':JSON.stringify(S);localMode=false;resetUid();hist=[];fut=[];sel=null;
- if(PJ.token&&!PJ.owned)regPut(PJ);LS.set('kv3d.last',PJ.name);LS.set('kv3d.lastProj',PJ.id);try{sessionStorage.removeItem('kv3d.home')}catch(e){}$('#pname').textContent=PJ.name;$('#psub').textContent=AUTH&&PJ.owned?'Квартира 3D · '+AUTH.login:'Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
+ if(PJ.token&&!PJ.owned)regPut(PJ);LS.set('kv3d.last',PJ.name);LS.set('kv3d.lastProj',PJ.id);try{sessionStorage.removeItem('kv3d.home')}catch(e){}$('#pname').textContent=PJ.name;$('#psub').textContent=AUTH&&PJ.role==='member'?'Доступ от '+(PJ.ownerLogin||'владельца')+' · '+AUTH.login:AUTH&&PJ.owned?'Квартира 3D · '+AUTH.login:'Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
  try{history.replaceState(null,'','#'+hashOf(PJ.name))}catch(e){}
  $('#home').hidden=true;rebuildAll();setView(U.view,true);flush();
  if(later)conflict(later);else if(PJ.dirty){setSync('dirty');push()}else setSync('ok')}
@@ -843,7 +896,7 @@ const hMsg=(id,t,err)=>{const el=$('#'+id);el.textContent=t||'';el.classList.tog
 function renderRecent(){const L=reg(),box=$('#hRecent');box.hidden=!L.length;$('#recList').hidden=!L.length;
  $('#recList').innerHTML=L.map(e=>`<div class="r"><button data-rec="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(new Date(e.at).toLocaleDateString('ru-RU'))}</small></button><button data-recdel="${esc(e.id)}" aria-label="Убрать из списка">✕</button></div>`).join('')}
 function openHome(name,msg){if(PJ)leave();$('#home').hidden=false;document.title='Квартира 3D — планировщик ремонта';renderRecent();
- $('#hGuest').hidden=!!AUTH;$('#hUser').hidden=!AUTH;$('#hLegacy').hidden=!!AUTH;if(AUTH){$('#uLogin').textContent=AUTH.login;renderMine(LS.get('kv3d.mine')||[]);loadMine(msg)}
+ $('#hGuest').hidden=!!AUTH;$('#hUser').hidden=!AUTH;$('#hLegacy').hidden=!!AUTH;if(AUTH){$('#uLogin').textContent=AUTH.login;renderMine(LS.get('kv3d.mine')||[]);renderShared(LS.get('kv3d.shared'));loadMine(msg)}
  else{const last=LS.get('kv3d.login');if(last&&!$('#lLogin').value)$('#lLogin').value=last;hMsg('lMsg',name?'':(msg||''),!!msg)}
  $('#nTpl').innerHTML=Object.entries(TEMPLATES).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('')+'<option value="file">Свой план из файла (.json)</option>';
  const leg=LS.get(KEY);$('#nLegL').hidden=!(leg&&Array.isArray(leg.items));
@@ -871,22 +924,24 @@ $('#fNew').addEventListener('submit',async e=>{e.preventDefault();if(!AUTH)retur
 /* ---------- аккаунт: вход, регистрация, мои квартиры ---------- */
 function setAuth(r){AUTH={uid:r.uid,login:r.login,token:r.token};LS.set('kv3d.user',AUTH);LS.set('kv3d.login',r.login);syncAdminUI()}
 const fmtDate=d=>{try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}catch(e){return''}};
+function renderShared(L){L=L||[];$('#shCard').hidden=!L.length;$('#shList').innerHTML=L.map(p=>`<button class="p" data-sid="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.ownerLogin||'')} · ${esc(fmtDate(p.updatedAt))}</small></button>`).join('')}
 function renderMine(L){$('#myList').innerHTML=L.length?L.map(p=>`<button class="p" data-pid="${esc(p.id)}"><b>${esc(p.name)}</b><small>изменена ${esc(fmtDate(p.updatedAt))}</small></button>`).join(''):'<p class="empty">Пока нет квартир — создайте первую ниже.</p>';
  $('#oNames').innerHTML=[...new Set([LS.get('kv3d.last'),...reg().map(x=>x.name)].filter(Boolean))].map(n=>`<option value="${esc(n)}"></option>`).join('')}
 async function loadMine(msg){if(!AUTH)return;hMsg('myMsg',msg||'Загружаю список…',!!msg);
- try{const r=await api({action:'me',...cred()});LS.set('kv3d.mine',r.projects);renderMine(r.projects);hMsg('myMsg',msg||'',!!msg);return r.projects}
+ try{const r=await api({action:'me',...cred()});LS.set('kv3d.mine',r.projects);LS.set('kv3d.shared',r.shared||[]);renderMine(r.projects);renderShared(r.shared);hMsg('myMsg',msg||'',!!msg);return r.projects}
  catch(e){if(e.status===401){AUTH=null;LS.del('kv3d.user');openHome('','Сессия истекла — войдите снова.');return null}hMsg('myMsg',e.status===0?'Нет связи — показан сохранённый список.':errText(e),1);return null}}
 async function openMine(p){hMsg('myMsg','Открываю «'+(p.name||'квартиру')+'»…');
- try{const r=await api({action:'get',id:p.id,...cred()});enter({id:p.id,name:r.name,owned:true,updatedAt:r.updatedAt},r.data,r.version)}
- catch(e){if(e.status===0){const c=LS.get('kv3d.p.'+p.id);if(c&&c.S){enter({id:p.id,name:p.name||'Квартира',owned:true},c.S,c.version);setSync('offline');return}}
+ try{const r=await api({action:'get',id:p.id,...cred()});enter({id:p.id,name:r.name,owned:true,role:r.role||'owner',ownerLogin:p.ownerLogin,updatedAt:r.updatedAt},r.data,r.version)}
+ catch(e){if(e.status===0){const c=LS.get('kv3d.p.'+p.id);if(c&&c.S){enter({id:p.id,name:p.name||'Квартира',owned:true,role:p.role||'owner',ownerLogin:p.ownerLogin},c.S,c.version);setSync('offline');return}}
   if(e.status===401){AUTH=null;LS.del('kv3d.user');openHome('','Сессия истекла — войдите снова.');return}
   if(e.status===404||e.status===403){LS.del('kv3d.lastProj');loadMine()}hMsg('myMsg',errText(e),1)}}
 $('#myList').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return;const L=LS.get('kv3d.mine')||[];openMine(L.find(x=>x.id===b.dataset.pid)||{id:b.dataset.pid})});
+$('#shList').addEventListener('click',e=>{const b=e.target.closest('[data-sid]');if(!b)return;const L=LS.get('kv3d.shared')||[];openMine(L.find(x=>x.id===b.dataset.sid)||{id:b.dataset.sid})});
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();hMsg('lMsg','Проверяю…');
  try{const r=await api({action:'login',login:$('#lLogin').value,password:$('#lPass').value});$('#lPass').value='';setAuth(r);openHome()}catch(err){hMsg('lMsg',errText(err),1)}});
 $('#fReg').addEventListener('submit',async e=>{e.preventDefault();if($('#rPass').value!==$('#rPass2').value)return hMsg('rMsg','Пароли не совпадают.',1);hMsg('rMsg','Создаю аккаунт…');
  try{const r=await api({action:'register',login:$('#rLogin').value,password:$('#rPass').value});$('#rPass').value=$('#rPass2').value='';setAuth(r);openHome();note('Аккаунт создан. Сохраните пароль — он не восстанавливается.')}catch(err){hMsg('rMsg',errText(err),1)}});
-$('#uOut').onclick=()=>{AUTH=null;LS.del('kv3d.user');LS.del('kv3d.mine');LS.del('kv3d.lastProj');openHome();note('Вы вышли из аккаунта')};
+$('#uOut').onclick=()=>{AUTH=null;LS.del('kv3d.user');LS.del('kv3d.mine');LS.del('kv3d.shared');LS.del('kv3d.lastProj');openHome();note('Вы вышли из аккаунта')};
 $('#uPass').onclick=()=>{openDlg(`<h3>Сменить пароль</h3><p class="note">На других устройствах нужно будет войти заново.</p><form id="upF" class="lfm"><input type="text" name="username" autocomplete="username" value="${esc(AUTH.login)}" hidden><label>Текущий пароль<input id="up0" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="up1" type="password" autocomplete="new-password" minlength="6" required></label><label>Ещё раз<input id="up2" type="password" autocomplete="new-password" minlength="6" required></label><p class="note" id="upO"></p><div class="acts"><button type="submit" class="lk2">Сменить</button><button type="button" data-x>Отмена</button></div></form>`);
  $('#upF').onsubmit=async ev=>{ev.preventDefault();if($('#up1').value!==$('#up2').value){$('#upO').textContent='Пароли не совпадают.';return}
   try{const r=await api({action:'changePassword',...cred(),password:$('#up0').value,newPassword:$('#up1').value});setAuth(r);closeDlg();note('Пароль изменён')}catch(err){$('#upO').textContent=errText(err)}}};
@@ -949,7 +1004,7 @@ function applyUI(){const u=UIC,R=document.documentElement,acc=u.acc||THEMES[u.th
  R.style.setProperty('--r',u.r+'px');R.style.setProperty('--fs',u.fs+'px');
  if(u.mode==='auto'){ORIG_THEME==null?R.removeAttribute('data-theme'):R.setAttribute('data-theme',ORIG_THEME)}else R.setAttribute('data-theme',u.mode);
  uiStyle.textContent=u.hide.length?u.hide.map(k=>`[data-ui="${k}"]`).join(',')+'{display:none!important}':'';
- R.style.setProperty('--cl',u.hide.includes('lib')?'0px':'200px');R.style.setProperty('--cr',u.hide.includes('insp')?'0px':'310px');renderQuick();req()}
+ R.style.setProperty('--cl',u.hide.includes('lib')?'0px':'200px');R.style.setProperty('--cr',u.hide.includes('insp')?'0px':'310px');renderQuick();syncClear();req()}
 function renderQuick(){$('#quick').innerHTML=UIC.fav.map(k=>`<button data-add="${k}" title="Добавить в квартиру">+ ${esc(CAT[k].n)}</button>`).join('')}
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)addItem(b.dataset.add)});
 const isAdmin=()=>!API||!!LS.get(ADM);
@@ -959,14 +1014,29 @@ let uiSaveT=0;
 function saveUi(){LS.set(UI_LS,UIC);if(!API)return;clearTimeout(uiSaveT);
  uiSaveT=setTimeout(async()=>{try{await api({action:'setUi',token:LS.get(ADM),ui:UIC});note('Вид сохранён для всех пользователей')}
   catch(e){if(e.status===401){LS.del(ADM);syncAdminUI();closeDlg();note('Сессия администратора истекла — войдите снова')}else note('Вид не сохранён: '+errText(e))}},700)}
-function setUi(o){UIC=cleanUi({...UIC,...o});applyUI();saveUi()}
+let UI_BASE=null;// снимок вида на момент открытия редактора: правки — черновик, пока не нажато «Сохранить для всех»
+const uiDirty=()=>!!UI_BASE&&JSON.stringify(UI_BASE)!==JSON.stringify(UIC);
+function setUi(o){UIC=cleanUi({...UIC,...o});applyUI();if(UI_BASE)updDraft();else saveUi()}
+function updDraft(){const d=uiDirty(),st=$('#uDs');if(st){st.textContent=d?'Черновик: изменения видите только вы':'Изменений нет';st.classList.toggle('dirty',d)}
+ dIn.querySelectorAll('[data-ua=save],[data-ua=revert]').forEach(b=>b.disabled=!d)}
+function uiCommit(){if(!UI_BASE)return;UI_BASE=null;clearTimeout(uiSaveT);LS.set(UI_LS,UIC);if(!API){note('Вид сохранён');return}
+ (async()=>{try{await api({action:'setUi',token:LS.get(ADM),ui:UIC});note('Вид сохранён для всех пользователей')}
+  catch(e){if(e.status===401){LS.del(ADM);syncAdminUI();note('Сессия администратора истекла — войдите снова, черновик не сохранён')}else note('Вид не сохранён: '+errText(e))}})()}
+function uiRevert(){if(!UI_BASE)return;UIC=cleanUi(UI_BASE);applyUI()}
+function uiClose(){if(uiDirty()){uiRevert();note('Черновик вида отменён')}UI_BASE=null}
 function adminLogin(){openDlg(`<h3>Вход администратора</h3><p class="note">Администратор настраивает вид сайта для всех пользователей.</p><form id="adF" class="lfm"><label>Пароль администратора<input id="adP" type="password" required autocomplete="current-password"></label><p class="note" id="adO"></p><div class="acts"><button type="submit" class="lk2">Войти</button><button type="button" data-x>Отмена</button></div></form>`);
  $('#adF').onsubmit=async ev=>{ev.preventDefault();$('#adO').textContent='Проверяю…';
   try{const r=await api({action:'adminLogin',password:$('#adP').value});LS.set(ADM,r.token);syncAdminUI();closeDlg();note('Вы администратор: кнопка «Вид» в шапке')}
   catch(e){$('#adO').textContent=errText(e)}};setTimeout(()=>$('#adP').focus(),30)}
 $('#hAdmin').onclick=()=>{if(LS.get(ADM)){LS.del(ADM);syncAdminUI();note('Режим администратора выключен')}else adminLogin()};
-function uiDlg(){if(!isAdmin())return;const u=UIC,st=dIn.scrollTop,ck=(k)=>u.hide.includes(k)?'':'checked';
- openDlg(`<div class="uip"><h3>Вид интерфейса</h3><p class="note" style="margin-top:0">${API?'Изменения применяются сразу и видны всем пользователям сайта.':'Сохраняется в этом браузере.'}</p>
+function uiDlg(){if(!isAdmin())return;if(!UI_BASE)UI_BASE=cleanUi(UIC);const u=UIC,st=dIn.scrollTop,ck=(k)=>u.hide.includes(k)?'':'checked';
+ openDlg(`<div class="uip"><h3>Вид интерфейса</h3><p class="note" style="margin-top:0">Правки сразу видны на образце и на сайте, но только вам. ${API?'Другим пользователям — после «Сохранить для всех».':'Сохраняются в этом браузере после «Сохранить».'}</p>
+ <div class="uprev" aria-label="Образец кнопок"><div class="pv">
+  <div class="pvh"><b>Образец</b><div class="seg"><button aria-pressed="true">3D</button><button>План</button><button>Вся</button></div><button class="tog" aria-pressed="true">Подписи</button><button>Файл</button></div>
+  <div class="pvl"><button class="lk">+ Вещь по ссылке</button><div class="rl on"><span>2 · Гостиная</span><span>20,1 м²</span></div><div class="rl"><span>1 · Спальня</span><span>11,6 м²</span></div></div>
+  <div class="pvs"><div class="qk"><button>+ Диван</button><button>+ Кресло</button></div><div class="box"></div><div class="rh">⟳</div></div>
+  <div class="pvt"><span>Мебель</span><span class="on">Свойства</span><span>Вся</span><span>Отмена</span></div></div>
+  <div class="dr"><span class="st" id="uDs"></span><button data-ua="revert">Отменить правки</button><button data-ua="save" class="lk2">${API?'Сохранить для всех':'Сохранить'}</button></div></div>
  <h2>Цвет кнопок</h2><div class="th">${Object.entries(THEMES).map(([k,[n,c]])=>`<button data-th="${k}" aria-pressed="${!u.acc&&u.theme===k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>
  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px"><label>Свой цвет кнопок<input type="color" data-uc="acc" value="${u.acc||THEMES[u.theme][1]}"></label><label>Фон панелей<input type="color" data-uc="pl" value="${u.pl||'#f2f2ef'}"></label><label>Фон 3D-сцены<input type="color" data-uc="scene" value="${u.scene||'#e6e6e1'}"></label></div>
  <div class="acts" style="margin-top:6px"><button data-ux="pl">Фон панелей — стандартный</button><button data-ux="scene">Фон сцены — стандартный</button></div>
@@ -975,23 +1045,40 @@ function uiDlg(){if(!isAdmin())return;const u=UIC,st=dIn.scrollTop,ck=(k)=>u.hid
  ${UI_KEYS.map(([t,l])=>`<h2>${t}</h2><div class="chk">${l.map(([k,n])=>`<label class="c"><input type="checkbox" data-show="${k}" ${ck(k)}> ${n}</label>`).join('')}</div>`).join('')}
  <h2>Библиотека мебели</h2><p class="note" style="margin:0">Галочка — показывать в библиотеке. ★ — кнопка на панели быстрых предметов над моделью (до 12).</p>
  ${GROUPS.map((g,gi)=>`<label class="c" style="font-weight:600;margin-top:10px"><input type="checkbox" data-show="g${gi}" ${ck('g'+gi)}> ${esc(g)}</label>`+Object.entries(CAT).filter(([,c])=>c.g===g).map(([k,c])=>`<div class="it"><label class="c"><input type="checkbox" data-show="i-${k}" ${ck('i-'+k)}> ${esc(c.n)}</label><button data-fav="${k}" aria-pressed="${u.fav.includes(k)}" aria-label="Быстрая кнопка: ${esc(c.n)}">★</button><span></span></div>`).join('')).join('')}
- <div class="acts"><button data-ua="reset">Сбросить вид</button><button data-ua="copy">Копировать настройки</button><button data-ua="paste">Вставить настройки</button>${API&&LS.get(ADM)?'<button data-ua="logout">Выйти из режима администратора</button>':''}<button data-x class="lk2">Готово</button></div><p class="note" id="uO"></p></div>`);
- dIn.className='wide';dIn.scrollTop=st}
+ <div class="acts"><button data-ua="reset">Сбросить вид</button><button data-ua="copy">Копировать настройки</button><button data-ua="paste">Вставить настройки</button>${API&&LS.get(ADM)?'<button data-ua="logout">Выйти из режима администратора</button>':''}<button data-x>Закрыть</button></div><p class="note" id="uO"></p></div>`);
+ dIn.className='wide';dIn.scrollTop=st;updDraft()}
 const reUi=()=>{if(dIn.querySelector('.uip'))uiDlg()};
 $('#dlgIn').addEventListener('click',async e=>{if(!e.target.closest('.uip'))return;const b=e.target.closest('button');if(!b)return;
  if(b.dataset.th){setUi({theme:b.dataset.th,acc:''});reUi()}
  else if(b.dataset.mode){setUi({mode:b.dataset.mode});reUi()}
  else if(b.dataset.ux){setUi({[b.dataset.ux]:''});reUi()}
  else if(b.dataset.fav){const f=new Set(UIC.fav);f.has(b.dataset.fav)?f.delete(b.dataset.fav):f.add(b.dataset.fav);setUi({fav:[...f]});b.setAttribute('aria-pressed',UIC.fav.includes(b.dataset.fav))}
- else if(b.dataset.ua==='reset'){UIC=cleanUi({});applyUI();saveUi();reUi()}
+ else if(b.dataset.ua==='reset'){UIC=cleanUi({});applyUI();updDraft();reUi()}
+ else if(b.dataset.ua==='save'){uiCommit();UI_BASE=cleanUi(UIC);updDraft()}
+ else if(b.dataset.ua==='revert'){uiRevert();reUi()}
  else if(b.dataset.ua==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(UIC));$('#uO').textContent='Настройки скопированы.'}catch(err){$('#uO').textContent=JSON.stringify(UIC)}}
  else if(b.dataset.ua==='paste'){openDlg(`<h3>Вставить настройки вида</h3><textarea id="uiJ" placeholder='{"theme":"blue",…}'></textarea><div class="acts"><button id="uiG" class="lk2">Применить</button><button data-x>Отмена</button></div><p class="note" id="uiE"></p>`);
-  $('#uiG').onclick=()=>{try{UIC=cleanUi(JSON.parse($('#uiJ').value));applyUI();saveUi();uiDlg()}catch(err){$('#uiE').textContent='Это не настройки вида.'}}}
- else if(b.dataset.ua==='logout'){LS.del(ADM);syncAdminUI();closeDlg();note('Режим администратора выключен')}});
+  $('#uiG').onclick=()=>{try{UIC=cleanUi(JSON.parse($('#uiJ').value));applyUI();uiDlg()}catch(err){$('#uiE').textContent='Это не настройки вида.'}}}
+ else if(b.dataset.ua==='logout'){uiClose();LS.del(ADM);syncAdminUI();closeDlg();note('Режим администратора выключен')}});
 $('#dlgIn').addEventListener('input',e=>{const t=e.target;if(!t.closest('.uip'))return;
  if(t.dataset.uc)setUi({[t.dataset.uc]:t.value});
  else if(t.dataset.ur){setUi({[t.dataset.ur]:+t.value});$('#uFsV').textContent=UIC.fs;$('#uRV').textContent=UIC.r}});
 $('#dlgIn').addEventListener('change',e=>{const t=e.target;if(!t.closest('.uip')||t.dataset.show==null)return;const h=new Set(UIC.hide);t.checked?h.delete(t.dataset.show):h.add(t.dataset.show);setUi({hide:[...h]})});
+
+/* ---------- диагностика производительности (включается в «Файл») ---------- */
+function diagOn(on){LS.set('kv3d.diag',!!on);let el=$('#diag');if(!on){if(el)el.remove();diag=null;return}
+ if(!el){el=document.createElement('div');el.id='diag';document.body.appendChild(el)}
+ diag={ft:[],fps:[],resizes:0,long:0,last:performance.now(),frame(ms){this.ft.push(ms);if(this.ft.length>60)this.ft.shift()}};
+ try{new PerformanceObserver(l=>{if(diag)diag.long+=l.getEntries().length}).observe({type:'longtask'})}catch(e){}
+ const tick=n=>{if(!diag)return;diag.fps.push(n-diag.last);diag.last=n;if(diag.fps.length>60)diag.fps.shift();requestAnimationFrame(tick)};requestAnimationFrame(tick);
+ const show=()=>{if(!diag)return;const med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[b.length>>1]:0},mx=a=>a.length?Math.max(...a):0,ri=renderer.info.render,c=renderer.domElement;
+  diag.snap={fps:Math.round(1000/(med(diag.fps)||16.7)),frameMs:+med(diag.ft).toFixed(1),frameMaxMs:+mx(diag.ft).toFixed(1),jankMs:+mx(diag.fps).toFixed(0),calls:ri.calls,tris:ri.triangles,dpr:renderer.getPixelRatio(),canvas:c.width+'×'+c.height,resizes:diag.resizes,longTasks:diag.long,near:+cam.near.toFixed(2),mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576)+' МБ':'—'};
+  const d=diag.snap;el.innerHTML=`FPS ${d.fps} · кадр ${d.frameMs}/${d.frameMax||d.frameMaxMs} мс · рывок ${d.jankMs} мс<br>вызовов ${d.calls} · треуг. ${d.tris} · DPR ${d.dpr} · ${d.canvas}<br>ресайзов ${d.resizes} · долгих задач ${d.longTasks} · near ${d.near} · ${d.mem} <button id="diagC">Копировать</button><button id="diagX">✕</button>`;
+  $('#diagC').onclick=async()=>{const r=JSON.stringify({...diag.snap,ua:navigator.userAgent,vw:innerWidth,vh:innerHeight});try{await navigator.clipboard.writeText(r);note('Отчёт скопирован — пришлите его мне')}catch(e){openDlg(`<h3>Отчёт диагностики</h3><textarea readonly>${esc(r)}</textarea><div class="acts"><button data-x>Закрыть</button></div>`)}};
+  $('#diagX').onclick=()=>diagOn(false);setTimeout(show,1000)};show()}
+if(LS.get('kv3d.diag'))setTimeout(()=>diagOn(true),500);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncClear();req()});
+new MutationObserver(()=>{syncClear();req()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ---------- верхняя панель ---------- */
 function syncBar(){document.querySelectorAll('#vw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===U.view));
@@ -1005,10 +1092,10 @@ $('#tLab').onclick=()=>{U.lab=!U.lab;labs.hidden=!U.lab;save();syncBar();req()};
 $('#tDoor').onclick=()=>{U.door=!U.door;buildWalls();save();syncBar();req()};
 $('#bUi').onclick=()=>uiDlg();$('#tUi').onclick=()=>uiDlg();
 $('#bAll').onclick=()=>{if(sel&&sel.k==='room')select(null);overview()};$('#bUndo').onclick=undo;
-$('#bFile').onclick=()=>{openDlg(`<h3>Файл проекта</h3><div class="fl"><button data-f="bExp"><span class="sw" style="background:var(--acc)"></span><span>Экспорт — сохранить копию проекта (JSON)</span></button><button data-f="bImp"><span class="sw" style="background:var(--pl)"></span><span>Импорт — загрузить проект из JSON</span></button><button data-f="bReset"><span class="sw" style="background:#c0392b"></span><span>Сброс расстановки</span></button></div><div class="acts"><button data-x>Закрыть</button></div>`);
- dIn.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>$('#'+b.dataset.f).onclick())};$('#bRedo').onclick=redo;
+$('#bFile').onclick=()=>{openDlg(`<h3>Файл проекта</h3><div class="fl"><button data-f="bExp"><span class="sw" style="background:var(--acc)"></span><span>Экспорт — сохранить копию проекта (JSON)</span></button><button data-f="bImp"><span class="sw" style="background:var(--pl)"></span><span>Импорт — загрузить проект из JSON</span></button><button data-f="bReset"><span class="sw" style="background:#c0392b"></span><span>Сброс расстановки</span></button><button data-f="diag"><span class="sw" style="background:#141414"></span><span>${LS.get('kv3d.diag')?'Выключить':'Включить'} диагностику (FPS, кадры)</span></button></div><div class="acts"><button data-x>Закрыть</button></div>`);
+ dIn.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(b.dataset.f==='diag'){diagOn(!LS.get('kv3d.diag'));closeDlg();return}$('#'+b.dataset.f).onclick()})};$('#bRedo').onclick=redo;
 const dlg=$('#dlg'),dIn=$('#dlgIn');
-const openDlg=h=>{dIn.className='';dIn.innerHTML=h;dlg.style.display='grid'},closeDlg=()=>{dlg.style.display='none'};
+const openDlg=h=>{if(UI_BASE&&!/class="uip"/.test(h)&&!/id="uiJ"/.test(h))uiClose();dIn.className='';dIn.innerHTML=h;dlg.style.display='grid'},closeDlg=()=>{if(UI_BASE)uiClose();dlg.style.display='none'};
 dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.dataset.x!=null)closeDlg()});
 $('#bExp').onclick=()=>{openDlg(`<h3>Экспорт проекта</h3><p class="note">JSON со всей расстановкой, покрытиями и перегородками. Сохраните его — потом загрузите через «Импорт».</p><textarea id="ej" readonly>${esc(JSON.stringify(S))}</textarea><div class="acts"><button id="ec">Копировать</button>${self===top?'<button id="ed">Скачать .json</button>':''}<button data-x>Закрыть</button></div><p class="note" id="eo"></p>`);
  $('#ec').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));$('#eo').textContent='Скопировано.'}catch(e){$('#ej').select();$('#eo').textContent='Выделено — нажмите Ctrl+C.'}};
@@ -1035,10 +1122,10 @@ addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))retu
 buildSlab();apply('all');renderMy();applyUI();syncAdminUI();loadUi();
 if(API){$('#bHome').hidden=false;const h=hashName();let stay=false;try{stay=sessionStorage.getItem('kv3d.home')==='1'}catch(e){}
  /* в аккаунте: #название → эта квартира из «Моих», иначе последняя открытая; без аккаунта — прежняя схема с PIN */
- if(AUTH){openHome();const mine=LS.get('kv3d.mine')||[],lp=LS.get('kv3d.lastProj');
+ if(AUTH){openHome();const mine=[...(LS.get('kv3d.mine')||[]),...(LS.get('kv3d.shared')||[])],lp=LS.get('kv3d.lastProj');
   const tgt=h?mine.find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&lp&&(mine.find(x=>x.id===lp)||{id:lp}));if(tgt)openMine(tgt)}
  else{const e=h?reg().find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&reg()[0]);openHome(e?'':h);if(e)openRecent(e)}}
-window.__app={AUTH:()=>AUTH,PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
+window.__app={renderer,diagOn,updHelper,placeItem,AUTH:()=>AUTH,PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
 </script>
 </body>
 </html>
