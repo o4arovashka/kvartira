@@ -12,12 +12,13 @@ permissions:
 
 concurrency:
   group: deploy
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   api:
     name: API → Yandex Cloud Functions
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       url: ${{ steps.fn.outputs.url }}
     env:
@@ -53,12 +54,19 @@ jobs:
           fi
       - name: Установка yc CLI
         if: steps.chk.outputs.ok == 'true'
+        timeout-minutes: 6
         run: |
-          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n
+          for i in 1 2 3; do
+            curl -sSL --connect-timeout 15 --max-time 90 -o "$RUNNER_TEMP/yc-install.sh" https://storage.yandexcloud.net/yandexcloud-yc/install.sh \
+              && timeout 120 bash "$RUNNER_TEMP/yc-install.sh" -i "$HOME/yc" -n && break
+            echo "Попытка $i не удалась, повтор…"; sleep 10
+          done
+          test -x "$HOME/yc/bin/yc"
           echo "$HOME/yc/bin" >> "$GITHUB_PATH"
       - name: Деплой функции
         id: fn
         if: steps.chk.outputs.ok == 'true'
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           umask 077
@@ -111,6 +119,7 @@ jobs:
     name: Сайт → GitHub Pages
     needs: api
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.dep.outputs.page_url }}
