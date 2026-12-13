@@ -705,7 +705,7 @@ insp.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
  else if(a==='flall'){const v=S.fl[sel.id];mutate(()=>{for(const r of ROOMS)if(r.live||r.hall)S.fl[r.id]=v},'f')}
  else if(a==='demo'){const id=sel.id;sel=null;mutate(()=>{S.rm.push(id)},'w')}
  else if(a==='restore')mutate(()=>{S.rm=[]},'w');
- else if(a==='plink'&&PJ){const u=location.origin+location.pathname+'#'+encodeURIComponent(PJ.name);
+ else if(a==='plink'&&PJ){const u=location.origin+location.pathname+'#'+hashOf(PJ.name);
   openDlg(`<h3>Ссылка на раздел</h3><p class="note">Откроет вход в «${esc(PJ.name)}» с уже введённым названием — останется ввести PIN.</p><input id="plU" readonly value="${esc(u)}"><div class="acts"><button id="plC">Копировать</button><button data-x>Закрыть</button></div><p class="note" id="plO"></p>`);
   $('#plC').onclick=async()=>{try{await navigator.clipboard.writeText(u);$('#plO').textContent='Скопировано.'}catch(e){$('#plU').select();$('#plO').textContent='Выделено — скопируйте вручную.'}}}
  else if(a==='ppin'&&PJ){openDlg(`<h3>Сменить PIN</h3><p class="note">На других устройствах нужно будет войти с новым PIN.</p><form id="cpF" class="lfm"><label>Новый PIN<input id="cp1" type="password" inputmode="numeric" minlength="4" maxlength="32" required></label><label>Ещё раз<input id="cp2" type="password" inputmode="numeric" minlength="4" maxlength="32" required></label><p class="note" id="cpO"></p><div class="acts"><button type="submit" class="lk2">Сменить</button><button type="button" data-x>Отмена</button></div></form>`);
@@ -735,6 +735,9 @@ insp.addEventListener('change',e=>{const t=e.target;
 
 /* ---------- облачные проекты: разделы и синхронизация ---------- */
 const REG='kv3d.projects';
+/* имя проекта в адресе: читаемо, пробелы → «_» (#Квартира_Вадима); браузер сам кодирует при передаче */
+const hashOf=n=>String(n).trim().replace(/\s+/g,'_');
+const hashName=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){h=location.hash.slice(1)}return h.replace(/_/g,' ').trim()};
 const reg=()=>LS.get(REG)||[];
 const regPut=e=>{const L=reg().filter(x=>x.id!==e.id);L.unshift({id:e.id,name:e.name,token:e.token,at:Date.now()});LS.set(REG,L.slice(0,20))};
 const regDel=id=>LS.set(REG,reg().filter(x=>x.id!==id));
@@ -767,7 +770,7 @@ function enter(meta,data,version){
  if(c&&c.dirty&&c.S){st=c.S;PJ.dirty=true;if(c.version!==version){PJ.version=c.version;later={data,version,updatedAt:meta.updatedAt}}}
  S=normState(st);PJ.synced=PJ.dirty?'':JSON.stringify(S);localMode=false;resetUid();hist=[];fut=[];sel=null;
  regPut(PJ);$('#pname').textContent=PJ.name;$('#psub').textContent='Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
- try{history.replaceState(null,'','#'+encodeURIComponent(PJ.name))}catch(e){}
+ try{history.replaceState(null,'','#'+hashOf(PJ.name))}catch(e){}
  $('#home').hidden=true;rebuildAll();setView(U.view,true);flush();
  if(later)conflict(later);else if(PJ.dirty){setSync('dirty');push()}else setSync('ok')}
 function leave(){if(PJ){clearTimeout(pushT);flush()}PJ=null;setSync();$('#bHome').hidden=!API;$('#pname').textContent='Квартира 3D';$('#psub').textContent='3D-планировщик ремонта';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
@@ -807,7 +810,7 @@ $('#sync').onclick=()=>{if(!PJ)return;PJ.dirty?push():pull()};
 $('#hLocal').onclick=()=>{localMode=true;const s=LS.get(KEY);S=normState(s&&Array.isArray(s.items)?s:defState());resetUid();hist=[];fut=[];$('#home').hidden=true;$('#bHome').hidden=false;
  $('#pname').textContent='Квартира 3D (без синхронизации)';$('#psub').textContent='Данные только в этом браузере';rebuildAll();setView(U.view,true)};
 setInterval(pull,20000);addEventListener('focus',()=>pull());
-addEventListener('hashchange',()=>{if(!API||PJ)return;let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}if(!h)return;const e=reg().find(x=>x.name.toLowerCase()===h.toLowerCase());if(e)openRecent(e);else{$('#oName').value=h;$('#oPin').focus()}});
+addEventListener('hashchange',()=>{if(!API||PJ)return;const h=hashName();if(!h)return;const e=reg().find(x=>x.name.toLowerCase()===h.toLowerCase());if(e)openRecent(e);else{$('#oName').value=h;$('#oPin').focus()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(saveT)flush()}else if(PJ){PJ.dirty?push():pull()}});
 addEventListener('online',()=>{if(PJ)PJ.dirty?push():pull()});
 
@@ -866,7 +869,7 @@ addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))retu
 });
 
 buildSlab();apply('all');renderMy();
-if(API){$('#bHome').hidden=false;const h=(()=>{try{return decodeURIComponent(location.hash.slice(1))}catch(e){return''}})();
+if(API){$('#bHome').hidden=false;const h=hashName();
  const e=h&&reg().find(x=>x.name.toLowerCase()===h.toLowerCase());openHome(e?'':h);if(e)openRecent(e)}
 window.__app={PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
 </script>
