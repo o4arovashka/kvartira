@@ -1,0 +1,119 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  api:
+    name: API → Yandex Cloud Functions
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.fn.outputs.url }}
+    env:
+      YC_SA_JSON_CREDENTIALS: ${{ secrets.YC_SA_JSON_CREDENTIALS }}
+      YC_FOLDER_ID: ${{ secrets.YC_FOLDER_ID }}
+      YDB_DOCAPI_ENDPOINT: ${{ secrets.YDB_DOCAPI_ENDPOINT }}
+      YDB_ACCESS_KEY_ID: ${{ secrets.YDB_ACCESS_KEY_ID }}
+      YDB_SECRET_ACCESS_KEY: ${{ secrets.YDB_SECRET_ACCESS_KEY }}
+      APP_SECRET: ${{ secrets.APP_SECRET }}
+      FN: kvartira-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - name: Тесты и сборка API
+        working-directory: api
+        run: npm ci && npm test && npm run build
+      - name: Проверка секретов
+        id: chk
+        run: |
+          missing=""
+          for v in YC_SA_JSON_CREDENTIALS YC_FOLDER_ID YDB_DOCAPI_ENDPOINT YDB_ACCESS_KEY_ID YDB_SECRET_ACCESS_KEY APP_SECRET; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Нет секретов:$missing — API не разворачивается, сайт соберётся без синхронизации."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Установка yc CLI
+        if: steps.chk.outputs.ok == 'true'
+        run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yc" -n
+          echo "$HOME/yc/bin" >> "$GITHUB_PATH"
+      - name: Деплой функции
+        id: fn
+        if: steps.chk.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$YC_SA_JSON_CREDENTIALS" > "$RUNNER_TEMP/key.json"
+          yc config set service-account-key "$RUNNER_TEMP/key.json"
+          yc config set folder-id "$YC_FOLDER_ID"
+          yc serverless function get --name "$FN" >/dev/null 2>&1 || yc serverless function create --name "$FN" --description "API Квартира 3D"
+          yc serverless function allow-unauthenticated-invoke --name "$FN"
+          (cd api/dist && zip -q ../api.zip index.js)
+          yc serverless function version create \
+            --function-name "$FN" --runtime nodejs18 --entrypoint index.handler \
+            --memory 256m --execution-timeout 10s --source-path api/api.zip \
+            --environment "YDB_DOCAPI_ENDPOINT=$YDB_DOCAPI_ENDPOINT" \
+            --environment "YDB_ACCESS_KEY_ID=$YDB_ACCESS_KEY_ID" \
+            --environment "YDB_SECRET_ACCESS_KEY=$YDB_SECRET_ACCESS_KEY" \
+            --environment "APP_SECRET=$APP_SECRET" >/dev/null
+          J=$(yc serverless function get --name "$FN" --format json)
+          URL=$(echo "$J" | jq -r '.http_invoke_url // empty')
+          [ -n "$URL" ] || URL="https://functions.yandexcloud.net/$(echo "$J" | jq -r .id)"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "API: $URL"
+          rm -f "$RUNNER_TEMP/key.json"
+      - name: Smoke-тест API и YDB
+        if: steps.chk.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          URL="${{ steps.fn.outputs.url }}"
+          for i in 1 2 3; do
+            R=$(curl -sS -X POST "$URL" -H 'Content-Type: text/plain' -d '{"action":"exists","name":"__ci_probe__"}' || true)
+            echo "$R"
+            echo "$R" | grep -q '"exists":false' && exit 0
+            sleep 5
+          done
+          echo "::error::API не отвечает корректно"; exit 1
+
+  site:
+    name: Сайт → GitHub Pages
+    needs: api
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: Сборка PWA
+        run: python tools/build_pwa.py app/index.html _site --name "Квартира 3D — планировщик ремонта" --short "Квартира 3D" --api "${{ needs.api.outputs.url }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: dep
+        uses: actions/deploy-pages@v4

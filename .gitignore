@@ -1,0 +1,8 @@
+node_modules/
+api/dist/
+api/api.zip
+_site/
+_site.zip
+*.zip
+shots/
+__pycache__/
