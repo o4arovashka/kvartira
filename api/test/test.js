@@ -84,5 +84,54 @@ const call = async (body) => {
   for (let i = 0; i < 5; i++) await call({ action: 'adminLogin', password: 'bad' + i });
   r = await call({ action: 'adminLogin', password: 'adm-secret-1' }); assert.equal(r.status, 429);
 
+  // ======== аккаунты ========
+  const V = await call({ action: 'register', login: 'vadim', password: 'secret1' }); assert.equal(V.status, 200); assert.ok(V.uid.startsWith('u:'));
+  r = await call({ action: 'register', login: ' VADIM ', password: 'other12' }); assert.equal(r.error, 'login_taken');
+  r = await call({ action: 'register', login: 'ab', password: 'secret1' }); assert.equal(r.error, 'bad_login_name');
+  r = await call({ action: 'register', login: 'dima', password: '123' }); assert.equal(r.error, 'bad_password');
+  r = await call({ action: 'login', login: 'vadim', password: 'nope00' }); assert.equal(r.error, 'bad_login'); assert.equal(r.attemptsLeft, 4);
+  r = await call({ action: 'login', login: 'nobody', password: 'secret1' }); assert.equal(r.error, 'bad_login');
+  const V2 = await call({ action: 'login', login: 'Vadim', password: 'secret1' }); assert.equal(V2.token, V.token);
+  const auth = { uid: V.uid, utoken: V.token };
+  r = await call({ action: 'me', ...auth }); assert.deepEqual(r.projects, []);
+  // несколько квартир, одинаковые названия у разных людей допустимы
+  const p1 = await call({ action: 'create', ...auth, name: 'Шенкурский', data: { items: [1] } }); assert.equal(p1.status, 200); assert.ok(p1.id.startsWith('p'));
+  const p2 = await call({ action: 'create', ...auth, name: 'Дача', data: { items: [] } });
+  const D = await call({ action: 'register', login: 'dima', password: 'secret2' }), dauth = { uid: D.uid, utoken: D.token };
+  const d1 = await call({ action: 'create', ...dauth, name: 'Шенкурский', data: { items: [9] } }); assert.equal(d1.status, 200); assert.notEqual(d1.id, p1.id);
+  r = await call({ action: 'me', ...auth }); assert.deepEqual(r.projects.map((x) => x.name).sort(), ['Дача', 'Шенкурский']);
+  r = await call({ action: 'me', ...dauth }); assert.deepEqual(r.projects.map((x) => x.name), ['Шенкурский']);
+  // изоляция: Дима не видит и не пишет проект Вадима
+  r = await call({ action: 'get', id: p1.id, ...dauth }); assert.equal(r.error, 'not_owner');
+  r = await call({ action: 'save', id: p1.id, ...dauth, base: 1, data: {} }); assert.equal(r.error, 'not_owner');
+  r = await call({ action: 'get', id: p1.id, uid: V.uid, utoken: D.token }); assert.equal(r.status, 401);
+  // синхронизация по аккаунту
+  r = await call({ action: 'save', id: p1.id, ...auth, base: 1, data: { items: [1, 2] } }); assert.equal(r.version, 2);
+  r = await call({ action: 'get', id: p1.id, ...auth, since: 1 }); assert.deepEqual(r.data, { items: [1, 2] });
+  r = await call({ action: 'rename', id: p2.id, ...auth, name: 'Дача у озера' }); assert.equal(r.name, 'Дача у озера');
+  r = await call({ action: 'rename', id: p2.id, ...dauth, name: 'Чужая' }); assert.equal(r.error, 'not_owner');
+  // подключение проекта прошлой версии (название + PIN)
+  const L = await call({ action: 'create', name: 'Старая квартира', pin: '4444', data: { items: ['old'] } });
+  r = await call({ action: 'attach', ...auth, name: 'старая квартира', pin: '0000' }); assert.equal(r.error, 'wrong_pin');
+  r = await call({ action: 'attach', ...auth, name: 'старая квартира', pin: '4444' }); assert.equal(r.status, 200); assert.equal(r.id, L.id);
+  r = await call({ action: 'me', ...auth }); assert.equal(r.projects.length, 3);
+  r = await call({ action: 'get', id: L.id, ...auth }); assert.deepEqual(r.data, { items: ['old'] });          // по аккаунту
+  r = await call({ action: 'get', id: L.id, token: L.token }); assert.equal(r.status, 200);                    // и по PIN
+  r = await call({ action: 'attach', ...dauth, name: 'Старая квартира', pin: '4444' }); assert.equal(r.error, 'owned_by_other');
+  // удаление убирает из списка
+  r = await call({ action: 'remove', id: p2.id, ...auth }); assert.equal(r.ok, true);
+  r = await call({ action: 'me', ...auth }); assert.equal(r.projects.length, 2);
+  // смена пароля отзывает старый токен
+  r = await call({ action: 'changePassword', ...auth, password: 'wrong', newPassword: 'newpass1' }); assert.equal(r.error, 'bad_login');
+  const V3 = await call({ action: 'changePassword', ...auth, password: 'secret1', newPassword: 'newpass1' }); assert.ok(V3.token);
+  r = await call({ action: 'me', ...auth }); assert.equal(r.status, 401);
+  r = await call({ action: 'me', uid: V3.uid, utoken: V3.token }); assert.equal(r.projects.length, 2);
+  // перебор пароля → пауза
+  for (let i = 0; i < 5; i++) await call({ action: 'login', login: 'dima', password: 'bad' + i });
+  r = await call({ action: 'login', login: 'dima', password: 'secret2' }); assert.equal(r.status, 429);
+  // служебные id и прототип не доступны
+  r = await call({ action: 'get', id: 'u:' + 'x'.repeat(30), ...auth }); assert.equal(r.status, 401);
+  r = await call({ action: 'constructor' }); assert.equal(r.error, 'unknown_action');
+
   console.log('API: все тесты пройдены');
 })().catch((e) => { console.error(e); process.exit(1); });

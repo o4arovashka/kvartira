@@ -139,25 +139,49 @@ aside{overflow:auto;padding:4px 14px 24px;background:var(--pl)}
 #home .rec small{color:var(--mut);white-space:nowrap}
 #home .ck{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}#home .ck input{width:auto;min-height:0}
 #home .foot{color:var(--mut);font-size:13px;margin-top:18px}
+#home .ubar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 12px}#home .ubar .sp{flex:1}
+#home .card{margin-top:0}#home #hUser .cols{margin-top:18px}#home details summary{cursor:pointer;font-weight:600;min-height:30px}
+#home .rec .p{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:52px;background:var(--bg);width:100%}
+#home .rec .p b{font-weight:600}#home .rec .p small{color:var(--mut);white-space:nowrap}#home .rec .empty{color:var(--mut);margin:4px 0}
 @media(max-width:600px){#home .mark{display:none}#home .hero{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div id="home" hidden><div class="hw">
- <div class="hero"><div><h1>Квартира 3D</h1><p>Планировщик ремонта: своя квартира в 3D, расстановка мебели, покрытия пола и перепланировка. Проект открывается на любом устройстве по названию и PIN-коду.</p></div><div class="mark" aria-hidden="true"><i></i></div></div>
- <div class="card" id="hRecent" style="margin-top:18px" hidden><h2>Мои квартиры на этом устройстве</h2><div class="rec" id="recList"></div></div>
- <div class="cols">
-  <form id="fOpen" autocomplete="on"><h2>Открыть квартиру</h2>
-   <label>Название квартиры<input id="oName" name="username" autocomplete="username" list="oNames" required maxlength="60" placeholder="Например: Квартира Вадима"></label><datalist id="oNames"></datalist>
-   <label>PIN-код<input id="oPin" name="password" type="password" autocomplete="current-password" inputmode="numeric" required minlength="4" maxlength="32"></label>
-   <button class="go" type="submit">Открыть</button><p class="msg" id="oMsg"></p></form>
-  <form id="fNew" autocomplete="on"><h2>Новая квартира</h2>
-   <label>Название (его вы будете вводить для входа)<input id="nName" name="username" autocomplete="username" required maxlength="60"></label>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>PIN-код (от 4 знаков)<input id="nPin" name="new-password" type="password" autocomplete="new-password" inputmode="numeric" required minlength="4" maxlength="32"></label><label>PIN ещё раз<input id="nPin2" name="new-password-2" type="password" autocomplete="new-password" inputmode="numeric" required minlength="4" maxlength="32"></label></div>
-   <label>Планировка<select id="nTpl"></select></label>
-   <label id="nFileL" hidden>Файл плана (.json)<input id="nFile" type="file" accept=".json,application/json"></label>
-   <label class="ck" id="nLegL" hidden><input id="nLeg" type="checkbox" checked> Перенести расстановку, которая уже есть на этом устройстве</label>
-   <button class="go" type="submit">Создать</button><p class="msg" id="nMsg"></p></form>
+ <div class="hero"><div><h1>Квартира 3D</h1><p>Планировщик ремонта: своя квартира в 3D, расстановка мебели, покрытия пола и перепланировка. Войдите под своим логином — все ваши квартиры будут здесь, на любом устройстве.</p></div><div class="mark" aria-hidden="true"><i></i></div></div>
+ <div class="cols" id="hGuest">
+  <form id="fLogin" autocomplete="on"><h2>Вход</h2>
+   <label>Логин<input id="lLogin" name="username" autocomplete="username" required minlength="3" maxlength="40" autocapitalize="none" spellcheck="false"></label>
+   <label>Пароль<input id="lPass" name="password" type="password" autocomplete="current-password" required minlength="6" maxlength="64"></label>
+   <button class="go" type="submit">Войти</button><p class="msg" id="lMsg"></p></form>
+  <form id="fReg" autocomplete="on"><h2>Регистрация</h2>
+   <label>Логин — имя, ник или email<input id="rLogin" name="username" autocomplete="username" required minlength="3" maxlength="40" autocapitalize="none" spellcheck="false"></label>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Пароль (от 6 знаков)<input id="rPass" name="new-password" type="password" autocomplete="new-password" required minlength="6" maxlength="64"></label><label>Пароль ещё раз<input id="rPass2" name="new-password-2" type="password" autocomplete="new-password" required minlength="6" maxlength="64"></label></div>
+   <button class="go" type="submit">Создать аккаунт</button><p class="msg" id="rMsg"></p></form>
  </div>
- <p class="foot">PIN не восстанавливается — запишите его. Чтобы позвать друга, дайте ему ссылку на сайт: он создаст свою квартиру со своим PIN, ваши проекты друг друга не видят. <button id="hLocal" style="min-height:30px;font-size:13px">Работать без синхронизации</button> <button id="hAdmin" style="min-height:30px;font-size:13px">Администратор</button></p>
+ <div id="hUser" hidden>
+  <div class="ubar"><span>Вы вошли как <b id="uLogin"></b></span><span class="sp"></span><button id="uPass" type="button">Сменить пароль</button><button id="uOut" type="button">Выйти</button></div>
+  <div class="card"><h2>Мои квартиры</h2><div class="rec" id="myList"></div><p class="msg" id="myMsg"></p></div>
+  <div class="cols">
+   <form id="fNew" autocomplete="off"><h2>Новая квартира</h2>
+    <label>Название<input id="nName" required maxlength="60" placeholder="Например: Шенкурский, Дача, Офис"></label>
+    <label>Планировка<select id="nTpl"></select></label>
+    <label id="nFileL" hidden>Файл плана (.json)<input id="nFile" type="file" accept=".json,application/json"></label>
+    <label class="ck" id="nLegL" hidden><input id="nLeg" type="checkbox" checked> Перенести расстановку, которая уже есть на этом устройстве</label>
+    <button class="go" type="submit">Создать</button><p class="msg" id="nMsg"></p></form>
+   <form id="fAttach" autocomplete="off"><h2>Подключить квартиру с PIN</h2>
+    <p class="note" style="margin:0">Если квартира создавалась раньше по названию и PIN — добавьте её в аккаунт один раз, дальше PIN не нужен.</p>
+    <label>Название квартиры<input id="aName" list="oNames" required maxlength="60"></label>
+    <label>PIN-код<input id="aPin" type="password" inputmode="numeric" autocomplete="off" required minlength="4" maxlength="32"></label>
+    <button class="go" type="submit">Подключить</button><p class="msg" id="aMsg"></p></form>
+  </div>
+ </div>
+ <details id="hLegacy" class="card" style="margin-top:18px"><summary>Открыть квартиру по названию и PIN без входа</summary>
+  <div class="rec" id="recList" style="margin-top:10px"></div><div id="hRecent" hidden></div>
+  <form id="fOpen" autocomplete="off" style="margin-top:10px;padding:0;background:none">
+   <label>Название квартиры<input id="oName" list="oNames" required maxlength="60"></label>
+   <label>PIN-код<input id="oPin" type="password" inputmode="numeric" autocomplete="off" required minlength="4" maxlength="32"></label>
+   <button class="go" type="submit">Открыть</button><p class="msg" id="oMsg"></p></form></details>
+ <datalist id="oNames"></datalist>
+ <p class="foot">Пароль не восстанавливается — сохраните его в менеджере паролей. Чтобы позвать друга, дайте ему ссылку на сайт: он зарегистрируется и создаст свои квартиры, ваши проекты друг другу не видны. <button id="hLocal" style="min-height:30px;font-size:13px">Работать без синхронизации</button> <button id="hAdmin" style="min-height:30px;font-size:13px">Администратор</button></p>
 </div></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -708,8 +732,8 @@ function renderInsp(){
   const by={};for(const r of ROOMS){const k=S.fl[r.id]||'concrete';by[k]=(by[k]||0)+area(r)}
   const z=+U.z||0,pk=+U.pack||0;
   insp.innerHTML=`<h2>Квартира</h2><div class="row" style="grid-template-columns:1fr 1fr"><div><p class="big" style="margin:0">${f1(tot)} м²</p><span class="note">общая без балкона</span></div><div><p class="big" style="margin:0">${f1(live)} м²</p><span class="note">жилая</span></div></div>
-  <div data-ui="s-project">${PJ?`<h2>Проект «${esc(PJ.name)}»</h2><p class="note" style="margin:0 0 8px">Изменения сохраняются в облаке и появляются на других устройствах, где открыт этот проект.</p>
-   <div class="acts" style="margin-top:0"><button data-act="plink">Ссылка на раздел</button><button data-act="ppin">Сменить PIN</button><button data-act="pdel">Удалить проект</button></div>`:(API&&localMode?`<p class="note">Работа без синхронизации: данные только в этом браузере. Чтобы открыть их на других устройствах, создайте квартиру в «Разделах» с переносом расстановки.</p>`:'')}</div>
+  <div data-ui="s-project">${PJ?`<h2>Проект «${esc(PJ.name)}»</h2><p class="note" style="margin:0 0 8px">${PJ.owned&&AUTH?'Квартира в аккаунте «'+esc(AUTH.login)+'». ':''}Изменения сохраняются в облаке и появляются на других ваших устройствах.</p>
+   <div class="acts" style="margin-top:0"><button data-act="plink">Ссылка на проект</button>${PJ.owned&&AUTH?'<button data-act="pren">Переименовать</button>':''}${PJ.token&&!PJ.owned?'<button data-act="ppin">Сменить PIN</button>':''}<button data-act="pdel">Удалить проект</button></div>`:(API&&localMode?`<p class="note">Работа без синхронизации: данные только в этом браузере. Чтобы открыть их на других устройствах, создайте квартиру в «Разделах» с переносом расстановки.</p>`:'')}</div>
   <div data-ui="s-rooms"><h2>Помещения</h2>${ROOMS.map(r=>`<button class="rl" data-room="${r.id}">${swatch(FLOORS[S.fl[r.id]||'concrete'].c)}<span>${esc(r.num)} · ${esc(roomName(r))}</span><span>${f1(area(r))} м²</span></button>`).join('')}</div>
   <div data-ui="s-floor"><h2>Покрытие пола — расчёт</h2><div class="row" style="grid-template-columns:1fr 1fr"><label>Запас, %<input type="number" min="0" max="30" data-u="z" value="${z}"></label><label>м² в упаковке<input type="number" min="0" step="0.01" data-u="pack" value="${pk}"></label></div>
   ${Object.entries(by).map(([k,a])=>{const need=a*(1+z/100);return`<div class="kv"><span>${swatch(FLOORS[k].c)} ${FLOORS[k].n}</span><span><b>${f1(need)} м²</b>${pk>0?`<br><small>${Math.ceil(need/pk)} уп.</small>`:''}</span></div>`}).join('')}</div>
@@ -739,13 +763,15 @@ insp.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)retur
  else if(a==='demo'){const id=sel.id;sel=null;mutate(()=>{S.rm.push(id)},'w')}
  else if(a==='restore')mutate(()=>{S.rm=[]},'w');
  else if(a==='plink'&&PJ){const u=location.origin+location.pathname+'#'+hashOf(PJ.name);
-  openDlg(`<h3>Ссылка на раздел</h3><p class="note">Откроет вход в «${esc(PJ.name)}» с уже введённым названием — останется ввести PIN.</p><input id="plU" readonly value="${esc(u)}"><div class="acts"><button id="plC">Копировать</button><button data-x>Закрыть</button></div><p class="note" id="plO"></p>`);
+  openDlg(`<h3>Ссылка на проект</h3><p class="note">${PJ.owned?'Откроет эту квартиру на любом устройстве, где вы вошли в аккаунт.':'Откроет вход в «'+esc(PJ.name)+'» с уже введённым названием — останется ввести PIN.'}</p><input id="plU" readonly value="${esc(u)}"><div class="acts"><button id="plC">Копировать</button><button data-x>Закрыть</button></div><p class="note" id="plO"></p>`);
   $('#plC').onclick=async()=>{try{await navigator.clipboard.writeText(u);$('#plO').textContent='Скопировано.'}catch(e){$('#plU').select();$('#plO').textContent='Выделено — скопируйте вручную.'}}}
+ else if(a==='pren'&&PJ){openDlg(`<h3>Переименовать квартиру</h3><form id="rnF" class="lfm"><label>Название<input id="rnN" maxlength="60" required value="${esc(PJ.name)}"></label><p class="note" id="rnO"></p><div class="acts"><button type="submit" class="lk2">Сохранить</button><button type="button" data-x>Отмена</button></div></form>`);
+  $('#rnF').onsubmit=async ev=>{ev.preventDefault();try{const r=await api({action:'rename',id:PJ.id,...pcred(),name:$('#rnN').value});PJ.name=r.name;$('#pname').textContent=r.name;document.title=r.name+' — Квартира 3D';try{history.replaceState(null,'','#'+hashOf(r.name))}catch(e){}closeDlg();renderInsp();note('Название изменено')}catch(err){$('#rnO').textContent=errText(err)}}}
  else if(a==='ppin'&&PJ){openDlg(`<h3>Сменить PIN</h3><p class="note">На других устройствах нужно будет войти с новым PIN.</p><form id="cpF" class="lfm"><label>Новый PIN<input id="cp1" type="password" inputmode="numeric" minlength="4" maxlength="32" required></label><label>Ещё раз<input id="cp2" type="password" inputmode="numeric" minlength="4" maxlength="32" required></label><p class="note" id="cpO"></p><div class="acts"><button type="submit" class="lk2">Сменить</button><button type="button" data-x>Отмена</button></div></form>`);
   $('#cpF').onsubmit=async ev=>{ev.preventDefault();if($('#cp1').value!==$('#cp2').value){$('#cpO').textContent='PIN-коды не совпадают.';return}
-   try{const r=await api({action:'changePin',id:PJ.id,token:PJ.token,newPin:$('#cp1').value});PJ.token=r.token;regPut(PJ);closeDlg();note('PIN изменён')}catch(err){$('#cpO').textContent=errText(err)}}}
+   try{const r=await api({action:'changePin',id:PJ.id,...pcred(),newPin:$('#cp1').value});PJ.token=r.token;regPut(PJ);closeDlg();note('PIN изменён')}catch(err){$('#cpO').textContent=errText(err)}}}
  else if(a==='pdel'&&PJ){openDlg(`<h3>Удалить «${esc(PJ.name)}»?</h3><p class="note">Проект удалится с сервера и со всех устройств. Восстановить его будет нельзя. Сначала можно сделать «Экспорт».</p><div class="acts"><button id="pdY">Удалить навсегда</button><button data-x>Отмена</button></div><p class="note" id="pdO"></p>`);
-  $('#pdY').onclick=async()=>{try{await api({action:'remove',id:PJ.id,token:PJ.token});const id=PJ.id;regDel(id);LS.del('kv3d.p.'+id);closeDlg();leave();openHome('', '');hMsg('oMsg','Проект удалён.')}catch(err){$('#pdO').textContent=errText(err)}}}
+  $('#pdY').onclick=async()=>{try{await api({action:'remove',id:PJ.id,...pcred()});const id=PJ.id;regDel(id);LS.del('kv3d.p.'+id);closeDlg();leave();openHome('', '');hMsg('oMsg','Проект удалён.')}catch(err){$('#pdO').textContent=errText(err)}}}
 });
 let colorHist=false;
 insp.addEventListener('input',e=>{const t=e.target;
@@ -768,6 +794,10 @@ insp.addEventListener('change',e=>{const t=e.target;
 
 /* ---------- облачные проекты: разделы и синхронизация ---------- */
 const REG='kv3d.projects';
+/* аккаунт пользователя: {uid, login, token}; проекты аккаунта открываются его токеном, старые — PIN-токеном */
+let AUTH=LS.get('kv3d.user');
+const cred=()=>AUTH?{uid:AUTH.uid,utoken:AUTH.token}:{};
+const pcred=()=>Object.assign(PJ&&PJ.token?{token:PJ.token}:{},cred());
 /* имя проекта в адресе: читаемо, пробелы → «_» (#Квартира_Вадима); браузер сам кодирует при передаче */
 const hashOf=n=>String(n).trim().replace(/\s+/g,'_');
 const hashName=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){h=location.hash.slice(1)}return h.replace(/_/g,' ').trim()};
@@ -776,47 +806,51 @@ const regPut=e=>{const L=reg().filter(x=>x.id!==e.id);L.unshift({id:e.id,name:e.
 const regDel=id=>LS.set(REG,reg().filter(x=>x.id!==id));
 async function api(body){let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})}catch(e){const er=new Error('offline');er.status=0;throw er}
  let j={};try{j=await r.json()}catch(e){}if(!r.ok){const er=new Error(j.error||'http_'+r.status);er.status=r.status;er.data=j;throw er}return j}
-const ERR={admin_disabled:'Вход администратора не настроен: нужен секрет ADMIN_PASSWORD в репозитории.',admin_wrong:'Неверный пароль администратора.',bad_ui:'Некорректные настройки вида.',bad_name:'Название — от 2 до 60 символов.',bad_pin:'PIN — от 4 до 32 символов.',exists:'Квартира с таким названием уже есть. Придумайте другое название или откройте её слева.',not_found:'Квартира с таким названием не найдена. Проверьте название или создайте новую.',wrong_pin:'Неверный PIN.',offline:'Нет связи с сервером. Проверьте интернет.',too_large:'Проект слишком большой для сохранения.',unauthorized:'Доступ устарел — войдите заново.',server_error:'Сервер временно недоступен. Попробуйте позже.'};
+const ERR={login_taken:'Такой логин уже занят — выберите другой.',bad_login:'Неверный логин или пароль.',bad_login_name:'Логин — от 3 до 40 символов.',bad_password:'Пароль — от 6 символов.',not_owner:'Это не ваша квартира.',owned_by_other:'Эта квартира уже подключена к другому аккаунту.',too_many_projects:'Достигнут лимит квартир в аккаунте (50).',busy:'Сервер занят, повторите.',admin_disabled:'Вход администратора не настроен: нужен секрет ADMIN_PASSWORD в репозитории.',admin_wrong:'Неверный пароль администратора.',bad_ui:'Некорректные настройки вида.',bad_name:'Название — от 2 до 60 символов.',bad_pin:'PIN — от 4 до 32 символов.',exists:'Квартира с таким названием уже есть. Придумайте другое название или откройте её слева.',not_found:'Квартира с таким названием не найдена. Проверьте название или создайте новую.',wrong_pin:'Неверный PIN.',offline:'Нет связи с сервером. Проверьте интернет.',too_large:'Проект слишком большой для сохранения.',unauthorized:'Доступ устарел — войдите заново.',server_error:'Сервер временно недоступен. Попробуйте позже.'};
 const errText=e=>{const d=e.data||{};if(e.message==='locked')return`Слишком много неверных попыток. Повторите через ${Math.max(1,Math.ceil((d.retryAfter||60)/60))} мин.`;
- let t=ERR[e.message]||('Ошибка: '+e.message);if((e.message==='wrong_pin'||e.message==='admin_wrong')&&d.attemptsLeft!=null)t+=d.attemptsLeft?` Осталось попыток до паузы: ${d.attemptsLeft}.`:' Следующая ошибка включит паузу.';return t};
+ let t=ERR[e.message]||('Ошибка: '+e.message);if(['wrong_pin','admin_wrong','bad_login'].includes(e.message)&&d.attemptsLeft!=null)t+=d.attemptsLeft?` Осталось попыток до паузы: ${d.attemptsLeft}.`:' Следующая ошибка включит паузу.';return t};
 let pushT=0,busy=false;
 function setSync(st){const b=$('#sync');if(!PJ){b.hidden=true;return}b.hidden=false;b.dataset.s=st;
  b.textContent={ok:'Синхронизировано',saving:'Сохранение…',dirty:'Есть изменения',offline:'Офлайн — сохранится позже',conflict:'Конфликт версий',error:'Ошибка синхронизации'}[st]||''}
 function schedulePush(){if(!PJ)return;PJ.dirty=JSON.stringify(S)!==PJ.synced;if(!PJ.dirty){if(!busy)setSync('ok');return}setSync('dirty');clearTimeout(pushT);pushT=setTimeout(()=>push(),1200)}
 async function push(force){if(!PJ||busy)return;if(!PJ.dirty&&!force)return;busy=true;setSync('saving');const snap=JSON.stringify(S),pid=PJ.id;
- try{const r=await api({action:'save',id:PJ.id,token:PJ.token,data:JSON.parse(snap),base:PJ.version,force:!!force});
+ try{const r=await api({action:'save',id:PJ.id,...pcred(),data:JSON.parse(snap),base:PJ.version,force:!!force});
   if(!PJ||PJ.id!==pid)return;PJ.version=r.version;PJ.synced=snap;PJ.dirty=JSON.stringify(S)!==snap;flush();setSync(PJ.dirty?'dirty':'ok');if(PJ.dirty){clearTimeout(pushT);pushT=setTimeout(()=>push(),800)}}
  catch(e){if(!PJ||PJ.id!==pid)return;if(e.status===409)conflict(e.data);else if(e.status===401||e.status===404)lostAccess(e);else{setSync(e.status?'error':'offline');clearTimeout(pushT);pushT=setTimeout(()=>push(),15000)}}
  finally{busy=false}}
 async function pull(){if(!PJ||busy||PJ.dirty||document.hidden||drag||placing)return;const pid=PJ.id;
- try{const r=await api({action:'get',id:PJ.id,token:PJ.token,since:PJ.version});if(!PJ||PJ.id!==pid||PJ.dirty||busy)return;
+ try{const r=await api({action:'get',id:PJ.id,...pcred(),since:PJ.version});if(!PJ||PJ.id!==pid||PJ.dirty||busy)return;
   if(!r.unchanged){applyRemote(r.data,r.version);note('Обновлено с другого устройства')}setSync('ok')}
  catch(e){if(!PJ||PJ.id!==pid)return;if(e.status===401||e.status===404)lostAccess(e);else setSync(e.status?'error':'offline')}}
 function applyRemote(data,version){const keep=sel;S=normState(data);PJ.version=version;PJ.synced=JSON.stringify(S);PJ.dirty=false;hist=[];fut=[];resetUid();
  sel=keep&&keep.k==='item'&&getItem(keep.id)?keep:null;rebuildAll();flush()}
 function conflict(d){setSync('conflict');openDlg(`<h3>Проект изменён на другом устройстве</h3><p class="note">На сервере есть версия от ${esc(new Date(d.updatedAt||Date.now()).toLocaleString('ru-RU'))}, а здесь — несохранённые изменения на основе более старой.</p><div class="acts"><button id="cfT">Взять версию с сервера</button><button id="cfM">Оставить мою и перезаписать</button></div>`);
  $('#cfT').onclick=()=>{applyRemote(d.data,d.version);closeDlg();setSync('ok')};$('#cfM').onclick=()=>{closeDlg();push(true)}}
-function lostAccess(e){const nm=PJ.name;regDel(PJ.id);LS.del('kv3d.p.'+PJ.id);leave();openHome(nm,e.status===404?'Проект не найден — возможно, его удалили.':'PIN был изменён на другом устройстве — введите новый.')}
+function lostAccess(e){const nm=PJ.name,owned=PJ.owned;LS.del('kv3d.p.'+PJ.id);if(!owned)regDel(PJ.id);leave();
+ if(owned&&e.status===401){AUTH=null;LS.del('kv3d.user');openHome('','Пароль аккаунта был изменён — войдите снова.')}
+ else openHome(owned?'':nm,e.status===404?'Квартира не найдена — возможно, её удалили.':e.message==='not_owner'?ERR.not_owner:'PIN был изменён на другом устройстве — введите новый.')}
 let noteT;function note(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>el.hidden=true,2600)}
 function enter(meta,data,version){
- const c=LS.get('kv3d.p.'+meta.id);PJ={id:meta.id,name:meta.name,token:meta.token,version,dirty:false,synced:''};let st=data,later=null;
+ const c=LS.get('kv3d.p.'+meta.id);PJ={id:meta.id,name:meta.name,token:meta.token||null,owned:!!meta.owned,version,dirty:false,synced:''};let st=data,later=null;
  if(c&&c.dirty&&c.S){st=c.S;PJ.dirty=true;if(c.version!==version){PJ.version=c.version;later={data,version,updatedAt:meta.updatedAt}}}
  S=normState(st);PJ.synced=PJ.dirty?'':JSON.stringify(S);localMode=false;resetUid();hist=[];fut=[];sel=null;
- regPut(PJ);LS.set('kv3d.last',PJ.name);try{sessionStorage.removeItem('kv3d.home')}catch(e){}$('#pname').textContent=PJ.name;$('#psub').textContent='Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
+ if(PJ.token&&!PJ.owned)regPut(PJ);LS.set('kv3d.last',PJ.name);LS.set('kv3d.lastProj',PJ.id);try{sessionStorage.removeItem('kv3d.home')}catch(e){}$('#pname').textContent=PJ.name;$('#psub').textContent=AUTH&&PJ.owned?'Квартира 3D · '+AUTH.login:'Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
  try{history.replaceState(null,'','#'+hashOf(PJ.name))}catch(e){}
  $('#home').hidden=true;rebuildAll();setView(U.view,true);flush();
  if(later)conflict(later);else if(PJ.dirty){setSync('dirty');push()}else setSync('ok')}
 function leave(){if(PJ){clearTimeout(pushT);flush()}PJ=null;setSync();$('#bHome').hidden=!API;$('#pname').textContent='Квартира 3D';$('#psub').textContent='3D-планировщик ремонта';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 const hMsg=(id,t,err)=>{const el=$('#'+id);el.textContent=t||'';el.classList.toggle('err',!!err)};
-function renderRecent(){const L=reg(),box=$('#hRecent');box.hidden=!L.length;
+function renderRecent(){const L=reg(),box=$('#hRecent');box.hidden=!L.length;$('#recList').hidden=!L.length;
  $('#recList').innerHTML=L.map(e=>`<div class="r"><button data-rec="${esc(e.id)}"><span>${esc(e.name)}</span><small>${esc(new Date(e.at).toLocaleDateString('ru-RU'))}</small></button><button data-recdel="${esc(e.id)}" aria-label="Убрать из списка">✕</button></div>`).join('')}
 function openHome(name,msg){if(PJ)leave();$('#home').hidden=false;document.title='Квартира 3D — планировщик ремонта';renderRecent();
+ $('#hGuest').hidden=!!AUTH;$('#hUser').hidden=!AUTH;$('#hLegacy').hidden=!!AUTH;if(AUTH){$('#uLogin').textContent=AUTH.login;renderMine(LS.get('kv3d.mine')||[]);loadMine(msg)}
+ else{const last=LS.get('kv3d.login');if(last&&!$('#lLogin').value)$('#lLogin').value=last;hMsg('lMsg',name?'':(msg||''),!!msg)}
  $('#nTpl').innerHTML=Object.entries(TEMPLATES).map(([k,t])=>`<option value="${k}">${esc(t.n)}</option>`).join('')+'<option value="file">Свой план из файла (.json)</option>';
  const leg=LS.get(KEY);$('#nLegL').hidden=!(leg&&Array.isArray(leg.items));
  const names=[...new Set([LS.get('kv3d.last'),...reg().map(x=>x.name)].filter(Boolean))];
  $('#oNames').innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join('');
- const nm=name||(!$('#oName').value&&names[0])||'';if(nm){$('#oName').value=nm;setTimeout(()=>$('#oPin').focus(),30)}
- hMsg('oMsg',msg||'',!!msg);hMsg('nMsg','')}
+ const nm=name||(!$('#oName').value&&names[0])||'';if(nm&&!AUTH){$('#oName').value=nm;if(name){$('#hLegacy').open=true;setTimeout(()=>$('#oPin').focus(),30)}}else if(!AUTH)setTimeout(()=>$(LS.get('kv3d.login')?'#lPass':'#lLogin').focus(),30)
+ hMsg('oMsg',name&&msg?msg:'',!!msg);hMsg('nMsg','');hMsg('aMsg','')}
 async function openRecent(e){hMsg('oMsg','Открываю «'+e.name+'»…');
  try{const r=await api({action:'get',id:e.id,token:e.token});enter({id:e.id,name:r.name||e.name,token:e.token,updatedAt:r.updatedAt},r.data,r.version)}
  catch(err){if(err.status===0){const c=LS.get('kv3d.p.'+e.id);if(c&&c.S){enter(e,c.S,c.version);setSync('offline');return}}
@@ -826,15 +860,39 @@ $('#recList').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('#fOpen').addEventListener('submit',async e=>{e.preventDefault();const name=$('#oName').value,pin=$('#oPin').value;hMsg('oMsg','Проверяю…');
  try{const r=await api({action:'open',name,pin});$('#oPin').value='';enter(r,r.data,r.version)}catch(err){hMsg('oMsg',errText(err),1)}});
 $('#nTpl').addEventListener('change',()=>{$('#nFileL').hidden=$('#nTpl').value!=='file'});
-$('#fNew').addEventListener('submit',async e=>{e.preventDefault();const name=$('#nName').value,pin=$('#nPin').value;
- if(pin!==$('#nPin2').value)return hMsg('nMsg','PIN-коды не совпадают.',1);
+$('#fNew').addEventListener('submit',async e=>{e.preventDefault();if(!AUTH)return;const name=$('#nName').value;
  let data;try{
   if(!$('#nLegL').hidden&&$('#nLeg').checked){data=normState(LS.get(KEY));if(!data.geo)data.geo=JSON.parse(JSON.stringify(GEO0));data.tpl=data.tpl||'1605am-3k'}
   else if($('#nTpl').value==='file'){const f=$('#nFile').files[0];if(!f)return hMsg('nMsg','Выберите файл плана.',1);data=planFromFile(JSON.parse(await f.text()))}
   else{const k=$('#nTpl').value;data=stateFrom(TEMPLATES[k],k)}
  }catch(err){return hMsg('nMsg','Файл не похож на план квартиры.',1)}
  hMsg('nMsg','Создаю…');
- try{const r=await api({action:'create',name,pin,data});$('#nPin').value=$('#nPin2').value='';enter(r,data,r.version);note('Квартира создана. Запомните название и PIN.')}catch(err){hMsg('nMsg',errText(err),1)}});
+ try{const r=await api({action:'create',name,data,...cred()});$('#nName').value='';enter({...r,owned:true},data,r.version);note('Квартира «'+r.name+'» создана')}catch(err){hMsg('nMsg',errText(err),1)}});
+/* ---------- аккаунт: вход, регистрация, мои квартиры ---------- */
+function setAuth(r){AUTH={uid:r.uid,login:r.login,token:r.token};LS.set('kv3d.user',AUTH);LS.set('kv3d.login',r.login);syncAdminUI()}
+const fmtDate=d=>{try{return new Date(d).toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}catch(e){return''}};
+function renderMine(L){$('#myList').innerHTML=L.length?L.map(p=>`<button class="p" data-pid="${esc(p.id)}"><b>${esc(p.name)}</b><small>изменена ${esc(fmtDate(p.updatedAt))}</small></button>`).join(''):'<p class="empty">Пока нет квартир — создайте первую ниже.</p>';
+ $('#oNames').innerHTML=[...new Set([LS.get('kv3d.last'),...reg().map(x=>x.name)].filter(Boolean))].map(n=>`<option value="${esc(n)}"></option>`).join('')}
+async function loadMine(msg){if(!AUTH)return;hMsg('myMsg',msg||'Загружаю список…',!!msg);
+ try{const r=await api({action:'me',...cred()});LS.set('kv3d.mine',r.projects);renderMine(r.projects);hMsg('myMsg',msg||'',!!msg);return r.projects}
+ catch(e){if(e.status===401){AUTH=null;LS.del('kv3d.user');openHome('','Сессия истекла — войдите снова.');return null}hMsg('myMsg',e.status===0?'Нет связи — показан сохранённый список.':errText(e),1);return null}}
+async function openMine(p){hMsg('myMsg','Открываю «'+(p.name||'квартиру')+'»…');
+ try{const r=await api({action:'get',id:p.id,...cred()});enter({id:p.id,name:r.name,owned:true,updatedAt:r.updatedAt},r.data,r.version)}
+ catch(e){if(e.status===0){const c=LS.get('kv3d.p.'+p.id);if(c&&c.S){enter({id:p.id,name:p.name||'Квартира',owned:true},c.S,c.version);setSync('offline');return}}
+  if(e.status===401){AUTH=null;LS.del('kv3d.user');openHome('','Сессия истекла — войдите снова.');return}
+  if(e.status===404||e.status===403){LS.del('kv3d.lastProj');loadMine()}hMsg('myMsg',errText(e),1)}}
+$('#myList').addEventListener('click',e=>{const b=e.target.closest('[data-pid]');if(!b)return;const L=LS.get('kv3d.mine')||[];openMine(L.find(x=>x.id===b.dataset.pid)||{id:b.dataset.pid})});
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();hMsg('lMsg','Проверяю…');
+ try{const r=await api({action:'login',login:$('#lLogin').value,password:$('#lPass').value});$('#lPass').value='';setAuth(r);openHome()}catch(err){hMsg('lMsg',errText(err),1)}});
+$('#fReg').addEventListener('submit',async e=>{e.preventDefault();if($('#rPass').value!==$('#rPass2').value)return hMsg('rMsg','Пароли не совпадают.',1);hMsg('rMsg','Создаю аккаунт…');
+ try{const r=await api({action:'register',login:$('#rLogin').value,password:$('#rPass').value});$('#rPass').value=$('#rPass2').value='';setAuth(r);openHome();note('Аккаунт создан. Сохраните пароль — он не восстанавливается.')}catch(err){hMsg('rMsg',errText(err),1)}});
+$('#uOut').onclick=()=>{AUTH=null;LS.del('kv3d.user');LS.del('kv3d.mine');LS.del('kv3d.lastProj');openHome();note('Вы вышли из аккаунта')};
+$('#uPass').onclick=()=>{openDlg(`<h3>Сменить пароль</h3><p class="note">На других устройствах нужно будет войти заново.</p><form id="upF" class="lfm"><input type="text" name="username" autocomplete="username" value="${esc(AUTH.login)}" hidden><label>Текущий пароль<input id="up0" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="up1" type="password" autocomplete="new-password" minlength="6" required></label><label>Ещё раз<input id="up2" type="password" autocomplete="new-password" minlength="6" required></label><p class="note" id="upO"></p><div class="acts"><button type="submit" class="lk2">Сменить</button><button type="button" data-x>Отмена</button></div></form>`);
+ $('#upF').onsubmit=async ev=>{ev.preventDefault();if($('#up1').value!==$('#up2').value){$('#upO').textContent='Пароли не совпадают.';return}
+  try{const r=await api({action:'changePassword',...cred(),password:$('#up0').value,newPassword:$('#up1').value});setAuth(r);closeDlg();note('Пароль изменён')}catch(err){$('#upO').textContent=errText(err)}}};
+$('#fAttach').addEventListener('submit',async e=>{e.preventDefault();hMsg('aMsg','Проверяю…');
+ try{const r=await api({action:'attach',...cred(),name:$('#aName').value,pin:$('#aPin').value});$('#aPin').value='';regDel(r.id);await loadMine();hMsg('aMsg','Квартира «'+r.name+'» добавлена в аккаунт.');openMine(r)}catch(err){hMsg('aMsg',errText(err),1)}});
+
 /* файл плана: полный экспорт проекта или геометрия из навыка {geo, floors?, items?, mirror?} */
 function planFromFile(j){if(j&&Array.isArray(j.items)&&j.v===1){const n=normState(j);if(!n.geo)n.geo=JSON.parse(JSON.stringify(GEO0));return n}
  const g=j&&(j.geo||j);if(!g||!Array.isArray(g.walls)||!Array.isArray(g.rooms))throw new Error('bad');
@@ -976,9 +1034,11 @@ addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))retu
 
 buildSlab();apply('all');renderMy();applyUI();syncAdminUI();loadUi();
 if(API){$('#bHome').hidden=false;const h=hashName();let stay=false;try{stay=sessionStorage.getItem('kv3d.home')==='1'}catch(e){}
- /* ссылка с #названием → эта квартира; без ссылки → последняя открытая на этом устройстве */
- const e=h?reg().find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&reg()[0]);openHome(e?'':h);if(e)openRecent(e)}
-window.__app={PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
+ /* в аккаунте: #название → эта квартира из «Моих», иначе последняя открытая; без аккаунта — прежняя схема с PIN */
+ if(AUTH){openHome();const mine=LS.get('kv3d.mine')||[],lp=LS.get('kv3d.lastProj');
+  const tgt=h?mine.find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&lp&&(mine.find(x=>x.id===lp)||{id:lp}));if(tgt)openMine(tgt)}
+ else{const e=h?reg().find(x=>x.name.toLowerCase()===h.toLowerCase()):(!stay&&reg()[0]);openHome(e?'':h);if(e)openRecent(e)}}
+window.__app={AUTH:()=>AUTH,PJ:()=>PJ,api,push,pull,S:()=>S,U,cam,controls,scene,select,addItem,req,itemObj,render:()=>frame(),parseDims,guessShape,nameFromUrl,startPlace};
 </script>
 </body>
 </html>

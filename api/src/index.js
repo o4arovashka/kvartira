@@ -2,137 +2,234 @@
 /* API 3D-планировщика квартир — Yandex Cloud Function (nodejs18).
    Один POST-эндпоинт, тело — JSON {action, ...}. Content-Type text/plain (без CORS-preflight).
 
-   Проект («раздел») = название + PIN. id — хеш нормализованного названия, поэтому
-   названия уникальны без учёта регистра и лишних пробелов. PIN хранится как scrypt-хеш,
-   доступ даёт токен HMAC(APP_SECRET, id:pinHash) — смена PIN отзывает все токены.
-   Перебор PIN: после 5 ошибок — блокировка с удвоением (1 мин … 1 ч).
-   Версии: каждое сохранение увеличивает version; save с устаревшей base → 409 conflict. */
+   Аккаунты: логин + пароль (scrypt). Токен аккаунта = HMAC(APP_SECRET, user:uid:passHash) —
+   смена пароля отзывает все входы. У аккаунта список своих проектов (квартир), их может быть
+   сколько угодно; названия уникальны только для показа, id проекта случайный.
+   Проекты прошлой версии (название + PIN, id = хеш названия) продолжают работать по PIN
+   и могут быть «подключены» к аккаунту (attach) — после этого доступны и по аккаунту.
+   Перебор пароля/PIN/пароля администратора: после 5 ошибок — пауза с удвоением (1 мин … 1 ч).
+   Версии проекта: save с устаревшей base → 409 conflict с актуальными данными.
+   Служебные записи в той же таблице: «u:…» — аккаунты, «__ui__» — вид сайта, «__admin__» — счётчик входов админа. */
 
 const crypto = require('crypto');
 const { memoryStore, ydbStore } = require('./store');
 
 const SECRET = process.env.APP_SECRET || 'dev-secret';
-const ADMIN = process.env.ADMIN_PASSWORD || (process.env.ADMIN_PASSWORD_B64 ? Buffer.from(process.env.ADMIN_PASSWORD_B64, 'base64').toString('utf8') : '');   // пароль администратора сайта (секрет репозитория); пусто — вход выключен
-const MAX_UI = 20 * 1024;
-const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
-const adminToken = () => crypto.createHmac('sha256', SECRET).update('admin:' + sha(ADMIN)).digest('hex');
-const MAX_DATA = 300 * 1024;
+const ADMIN = process.env.ADMIN_PASSWORD || (process.env.ADMIN_PASSWORD_B64 ? Buffer.from(process.env.ADMIN_PASSWORD_B64, 'base64').toString('utf8') : '');
+const MAX_DATA = 300 * 1024, MAX_UI = 20 * 1024, MAX_PROJECTS = 50;
 let store = null;
 const getStore = () => store || (store = process.env.STORE === 'memory' || !process.env.YDB_DOCAPI_ENDPOINT ? memoryStore() : ydbStore());
 
+const sha = (x) => crypto.createHash('sha256').update(String(x)).digest('hex');
 const normName = (s) => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
-const idOf = (name) => crypto.createHash('sha256').update(normName(name).toLowerCase()).digest('hex').slice(0, 32);
+const idOf = (name) => sha(normName(name).toLowerCase()).slice(0, 32);            // id проектов прошлой версии
+const uidOf = (login) => 'u:' + sha(normName(login).toLowerCase()).slice(0, 30);
 const hashPin = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
 const tokenOf = (id, pinHash) => crypto.createHmac('sha256', SECRET).update(id + ':' + pinHash).digest('hex');
+const userToken = (u) => crypto.createHmac('sha256', SECRET).update('user:' + u.id + ':' + u.passHash).digest('hex');
+const adminToken = () => crypto.createHmac('sha256', SECRET).update('admin:' + sha(ADMIN)).digest('hex');
 const eq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const isProjectId = (id) => typeof id === 'string' && /^[0-9a-f]{32}$|^p[0-9a-f]{31}$/.test(id);
+const nowIso = () => new Date().toISOString();
 
 class HttpError extends Error { constructor(status, code, extra) { super(code); this.status = status; this.code = code; this.extra = extra || {}; } }
 const bad = (code, extra) => new HttpError(400, code, extra);
 
-function checkName(name) {
-  const n = normName(name);
-  if (n.length < 2 || n.length > 60) throw bad('bad_name');
-  return n;
-}
-function checkPin(pin) {
-  const p = String(pin || '');
-  if (p.length < 4 || p.length > 32) throw bad('bad_pin');
-  return p;
-}
+function checkName(name) { const n = normName(name); if (n.length < 2 || n.length > 60) throw bad('bad_name'); return n; }
+function checkPin(pin) { const p = String(pin || ''); if (p.length < 4 || p.length > 32) throw bad('bad_pin'); return p; }
+function checkLogin(login) { const n = normName(login); if (n.length < 3 || n.length > 40) throw bad('bad_login_name'); return n; }
+function checkPassword(pw) { const p = String(pw || ''); if (p.length < 6 || p.length > 64) throw bad('bad_password'); return p; }
 function checkData(data) {
   if (!data || typeof data !== 'object') throw bad('bad_data');
   const s = JSON.stringify(data);
   if (s.length > MAX_DATA) throw new HttpError(413, 'too_large');
   return s;
 }
-async function authed(id, token) {
-  if (!id || !token || String(id).startsWith('__')) throw new HttpError(401, 'unauthorized');
-  const it = await getStore().get(String(id));
+
+/* ---- защита от перебора: общий механизм для PIN, пароля и админа ---- */
+function assertNotLocked(rec) {
+  const now = Date.now();
+  if (rec.lockUntil && rec.lockUntil > now) throw new HttpError(429, 'locked', { retryAfter: Math.ceil((rec.lockUntil - now) / 1000) });
+}
+async function registerFail(rec, code) {
+  const now = Date.now(), fails = (rec.fails || 0) + 1;
+  await getStore().update(rec.id, { fails, lockUntil: fails >= 5 ? now + Math.min(3600e3, 60e3 * 2 ** (fails - 5)) : 0 }, null);
+  throw new HttpError(403, code, { attemptsLeft: Math.max(0, 5 - fails) });
+}
+async function resetFails(rec) { if (rec.fails) await getStore().update(rec.id, { fails: 0, lockUntil: 0 }, null); }
+
+/* ---- доступ ---- */
+async function authUser(uid, utoken) {
+  if (!uid || !utoken || !String(uid).startsWith('u:')) throw new HttpError(401, 'unauthorized');
+  const u = await getStore().get(String(uid));
+  if (!u || !eq(userToken(u), utoken)) throw new HttpError(401, 'unauthorized');
+  return u;
+}
+/* проект открывается токеном аккаунта-владельца или (для проектов прошлой версии) PIN-токеном */
+async function authProject({ id, token, uid, utoken }) {
+  if (!isProjectId(id)) throw new HttpError(401, 'unauthorized');
+  const it = await getStore().get(id);
   if (!it) throw new HttpError(404, 'not_found');
-  if (!eq(tokenOf(it.id, it.pinHash), token)) throw new HttpError(401, 'unauthorized');
+  if (utoken) {
+    const u = await authUser(uid, utoken);
+    if (it.owner === u.id) return it;
+    if (!token) throw new HttpError(403, 'not_owner');
+  }
+  if (!token || !it.pinHash || !eq(tokenOf(it.id, it.pinHash), token)) throw new HttpError(401, 'unauthorized');
   return it;
 }
 const pub = (it, withData) => {
-  const o = { id: it.id, name: it.name, version: it.version, updatedAt: it.updatedAt };
+  const o = { id: it.id, name: it.name, version: it.version, updatedAt: it.updatedAt, owned: !!it.owner, pin: !!it.pinHash };
   if (withData) o.data = JSON.parse(it.data);
   return o;
 };
+/* изменить список проектов аккаунта с оптимистичной блокировкой */
+async function editUserProjects(uid, fn) {
+  const st = getStore();
+  for (let i = 0; i < 5; i++) {
+    const u = await st.get(uid);
+    if (!u) throw new HttpError(401, 'unauthorized');
+    const next = fn((u.projects || []).slice());
+    if (!next) return u;
+    try { await st.update(uid, { projects: next, version: (u.version || 0) + 1 }, u.version || 0); return u; }
+    catch (e) { if (e.code !== 'conflict') throw e; }
+  }
+  throw new HttpError(409, 'busy');
+}
+const userPub = (u) => ({ uid: u.id, login: u.login, token: userToken(u) });
 
 const actions = {
   async ping() { return { ok: true, store: getStore().kind }; },
 
+  /* ======== аккаунты ======== */
+  async register({ login, password }) {
+    const l = checkLogin(login), p = checkPassword(password), id = uidOf(l), salt = crypto.randomBytes(16).toString('hex');
+    const u = { id, login: l, salt, passHash: hashPin(p, salt), fails: 0, lockUntil: 0, version: 1, projects: [], createdAt: nowIso() };
+    try { await getStore().create(u); } catch (e) { if (e.code === 'exists') throw new HttpError(409, 'login_taken'); throw e; }
+    return userPub(u);
+  },
+
+  async login({ login, password }) {
+    const l = normName(login);
+    if (l.length < 3) throw new HttpError(403, 'bad_login');
+    const u = await getStore().get(uidOf(l));
+    if (!u) throw new HttpError(403, 'bad_login');
+    assertNotLocked(u);
+    if (!eq(hashPin(String(password || ''), u.salt), u.passHash)) await registerFail(u, 'bad_login');
+    await resetFails(u);
+    return userPub(u);
+  },
+
+  async me({ uid, utoken }) {
+    const u = await authUser(uid, utoken), st = getStore(), list = [];
+    for (const pid of u.projects || []) {
+      const it = await st.get(pid);
+      if (it && it.owner === u.id) list.push(pub(it, false));
+    }
+    list.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+    return { uid: u.id, login: u.login, projects: list };
+  },
+
+  async changePassword({ uid, utoken, password, newPassword }) {
+    const u = await authUser(uid, utoken), p = checkPassword(newPassword);
+    if (!eq(hashPin(String(password || ''), u.salt), u.passHash)) throw new HttpError(403, 'bad_login');
+    const salt = crypto.randomBytes(16).toString('hex'), passHash = hashPin(p, salt);
+    await getStore().update(u.id, { salt, passHash, fails: 0, lockUntil: 0 }, null);
+    return userPub({ ...u, salt, passHash });
+  },
+
+  /* ======== проекты ======== */
   async exists({ name }) {
     const it = await getStore().get(idOf(checkName(name)));
     return { exists: !!it };
   },
 
-  async create({ name, pin, data }) {
-    const n = checkName(name), p = checkPin(pin), d = checkData(data);
-    const id = idOf(n), salt = crypto.randomBytes(16).toString('hex'), pinHash = hashPin(p, salt), now = new Date().toISOString();
-    try {
-      await getStore().create({ id, name: n, salt, pinHash, fails: 0, lockUntil: 0, version: 1, createdAt: now, updatedAt: now, data: d });
-    } catch (e) {
-      if (e.code === 'exists') throw new HttpError(409, 'exists');
-      throw e;
+  async create({ name, pin, data, uid, utoken }) {
+    const n = checkName(name), d = checkData(data), now = nowIso();
+    if (utoken) {                                   // проект аккаунта: название не обязано быть уникальным
+      const u = await authUser(uid, utoken);
+      if ((u.projects || []).length >= MAX_PROJECTS) throw new HttpError(403, 'too_many_projects');
+      const id = 'p' + crypto.randomBytes(16).toString('hex').slice(0, 31);
+      await getStore().create({ id, name: n, owner: u.id, version: 1, createdAt: now, updatedAt: now, data: d });
+      await editUserProjects(u.id, (l) => (l.includes(id) ? null : [...l, id]));
+      return { id, name: n, version: 1, updatedAt: now, owned: true };
     }
+    const p = checkPin(pin), id = idOf(n), salt = crypto.randomBytes(16).toString('hex'), pinHash = hashPin(p, salt);   // прошлая версия: название + PIN
+    try { await getStore().create({ id, name: n, salt, pinHash, fails: 0, lockUntil: 0, version: 1, createdAt: now, updatedAt: now, data: d }); }
+    catch (e) { if (e.code === 'exists') throw new HttpError(409, 'exists'); throw e; }
     return { id, name: n, version: 1, updatedAt: now, token: tokenOf(id, pinHash) };
   },
 
+  /* вход в проект прошлой версии по названию и PIN */
   async open({ name, pin }) {
-    const n = checkName(name), p = checkPin(pin), st = getStore();
-    const it = await st.get(idOf(n));
-    if (!it) throw new HttpError(404, 'not_found');
-    const now = Date.now();
-    if (it.lockUntil && it.lockUntil > now) throw new HttpError(429, 'locked', { retryAfter: Math.ceil((it.lockUntil - now) / 1000) });
-    if (!eq(hashPin(p, it.salt), it.pinHash)) {
-      const fails = (it.fails || 0) + 1;
-      const lockUntil = fails >= 5 ? now + Math.min(3600e3, 60e3 * 2 ** (fails - 5)) : 0;
-      await st.update(it.id, { fails, lockUntil }, null);
-      throw new HttpError(403, 'wrong_pin', { attemptsLeft: Math.max(0, 5 - fails) });
-    }
-    if (it.fails) await st.update(it.id, { fails: 0, lockUntil: 0 }, null);
+    const n = checkName(name), p = checkPin(pin), it = await getStore().get(idOf(n));
+    if (!it || !it.pinHash) throw new HttpError(404, 'not_found');
+    assertNotLocked(it);
+    if (!eq(hashPin(p, it.salt), it.pinHash)) await registerFail(it, 'wrong_pin');
+    await resetFails(it);
     return Object.assign(pub(it, true), { token: tokenOf(it.id, it.pinHash) });
   },
 
-  async get({ id, token, since }) {
-    const it = await authed(id, token);
-    if (since != null && Number(since) === it.version) return { unchanged: true, version: it.version, updatedAt: it.updatedAt, name: it.name };
+  /* подключить проект прошлой версии (название + PIN) к своему аккаунту */
+  async attach({ uid, utoken, name, pin }) {
+    const u = await authUser(uid, utoken), n = checkName(name), p = checkPin(pin), st = getStore(), it = await st.get(idOf(n));
+    if (!it || !it.pinHash) throw new HttpError(404, 'not_found');
+    assertNotLocked(it);
+    if (!eq(hashPin(p, it.salt), it.pinHash)) await registerFail(it, 'wrong_pin');
+    await resetFails(it);
+    if (it.owner && it.owner !== u.id) throw new HttpError(409, 'owned_by_other');
+    if (!it.owner) await st.update(it.id, { owner: u.id }, null);
+    await editUserProjects(u.id, (l) => (l.includes(it.id) ? null : [...l, it.id]));
+    return pub({ ...it, owner: u.id }, false);
+  },
+
+  async get(req) {
+    const it = await authProject(req);
+    if (req.since != null && Number(req.since) === it.version) return { unchanged: true, version: it.version, updatedAt: it.updatedAt, name: it.name };
     return pub(it, true);
   },
 
-  async save({ id, token, data, base, force }) {
-    const it = await authed(id, token), d = checkData(data);
-    const version = (force ? it.version : Number(base)) + 1, updatedAt = new Date().toISOString();
-    try {
-      await getStore().update(it.id, { data: d, version, updatedAt }, force ? it.version : Number(base));
-    } catch (e) {
+  async save(req) {
+    const it = await authProject(req), d = checkData(req.data), force = !!req.force;
+    const version = (force ? it.version : Number(req.base)) + 1, updatedAt = nowIso();
+    try { await getStore().update(it.id, { data: d, version, updatedAt }, force ? it.version : Number(req.base)); }
+    catch (e) {
       if (e.code !== 'conflict') throw e;
-      const cur = await getStore().get(it.id);
-      throw new HttpError(409, 'conflict', pub(cur, true));
+      throw new HttpError(409, 'conflict', pub(await getStore().get(it.id), true));
     }
     return { version, updatedAt };
   },
 
-  async changePin({ id, token, newPin }) {
-    const it = await authed(id, token), p = checkPin(newPin);
+  async rename(req) {
+    const it = await authProject(req), n = checkName(req.name);
+    if (!req.utoken || it.owner !== req.uid) throw new HttpError(403, 'not_owner');   // переименование только в аккаунте (у проектов с PIN название = логин)
+    await getStore().update(it.id, { name: n }, null);
+    return { name: n };
+  },
+
+  async changePin(req) {
+    const it = await authProject({ id: req.id, token: req.token }), p = checkPin(req.newPin);
     const salt = crypto.randomBytes(16).toString('hex'), pinHash = hashPin(p, salt);
     await getStore().update(it.id, { salt, pinHash, fails: 0, lockUntil: 0 }, null);
     return { token: tokenOf(it.id, pinHash) };
   },
 
-  /* ---- администратор и общий вид сайта ---- */
+  async remove(req) {
+    const it = await authProject(req);
+    if (it.owner) await editUserProjects(it.owner, (l) => (l.includes(it.id) ? l.filter((x) => x !== it.id) : null)).catch(() => {});
+    await getStore().remove(it.id);
+    return { ok: true };
+  },
+
+  /* ======== администратор и общий вид сайта ======== */
   async adminLogin({ password }) {
     if (!ADMIN) throw new HttpError(403, 'admin_disabled');
-    const st = getStore(), now = Date.now();
+    const st = getStore();
     let rec = await st.get('__admin__');
     if (!rec) { rec = { id: '__admin__', fails: 0, lockUntil: 0 }; try { await st.create(rec); } catch (_) { rec = await st.get('__admin__'); } }
-    if (rec.lockUntil && rec.lockUntil > now) throw new HttpError(429, 'locked', { retryAfter: Math.ceil((rec.lockUntil - now) / 1000) });
-    if (!eq(sha(password || ''), sha(ADMIN))) {
-      const fails = (rec.fails || 0) + 1;
-      await st.update('__admin__', { fails, lockUntil: fails >= 5 ? now + Math.min(3600e3, 60e3 * 2 ** (fails - 5)) : 0 }, null);
-      throw new HttpError(403, 'admin_wrong', { attemptsLeft: Math.max(0, 5 - fails) });
-    }
-    if (rec.fails) await st.update('__admin__', { fails: 0, lockUntil: 0 }, null);
+    assertNotLocked(rec);
+    if (!eq(sha(password || ''), sha(ADMIN))) await registerFail(rec, 'admin_wrong');
+    await resetFails(rec);
     return { token: adminToken() };
   },
 
@@ -146,16 +243,10 @@ const actions = {
     if (!ui || typeof ui !== 'object' || Array.isArray(ui)) throw bad('bad_ui');
     const d = JSON.stringify(ui);
     if (d.length > MAX_UI) throw new HttpError(413, 'too_large');
-    const st = getStore(), updatedAt = new Date().toISOString();
+    const st = getStore(), updatedAt = nowIso();
     if (await st.get('__ui__')) await st.update('__ui__', { data: d, updatedAt }, null);
     else { try { await st.create({ id: '__ui__', data: d, updatedAt }); } catch (_) { await st.update('__ui__', { data: d, updatedAt }, null); } }
     return { ok: true, updatedAt };
-  },
-
-  async remove({ id, token }) {
-    const it = await authed(id, token);
-    await getStore().remove(it.id);
-    return { ok: true };
   },
 };
 
@@ -177,7 +268,7 @@ module.exports.handler = async function handler(event) {
     if (event.isBase64Encoded) body = Buffer.from(body, 'base64').toString('utf8');
     req = JSON.parse(body || '{}');
   } catch (_) { return reply(400, { error: 'bad_json' }); }
-  const fn = actions[req && req.action];
+  const fn = req && Object.prototype.hasOwnProperty.call(actions, req.action) ? actions[req.action] : null;
   if (!fn) return reply(400, { error: 'unknown_action' });
   try {
     return reply(200, await fn(req));
@@ -187,4 +278,4 @@ module.exports.handler = async function handler(event) {
     return reply(500, { error: 'server_error' });
   }
 };
-module.exports._test = { idOf, normName, reset: () => { store = null; } };
+module.exports._test = { idOf, uidOf, normName, reset: () => { store = null; } };
