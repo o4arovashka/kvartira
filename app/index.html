@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#ececE8);--mut:light-dark(#66665f,#a3a39c);--pl:light-dark(#f2f2ef,#232322);--ln:light-dark(#d8d8d4,#3b3b39);--scene:light-dark(#e6e6e1,#2a2a28);--acc:#ffe600;--acc-ink:#141414;--acc-edge:#141414;--r:6px;--fs:15px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}html{overflow:hidden;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{touch-action:manipulation;cursor:pointer;background:var(--bg);border:1px solid var(--ln);border-radius:var(--r);padding:0 10px;min-height:36px}
@@ -27,7 +27,7 @@ details.fold:not([open])>summary::after{transform:rotate(-45deg);margin-bottom:0
 </head>
 <body>
 <style>
-#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);position:fixed;top:0;left:0;right:0;bottom:0}
 header{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--ln)}
 header h1{font-size:17px;font-weight:600;margin:0 auto 0 0;line-height:1.2}
 header h1 span{display:block}header h1 #psub{font-size:12px;font-weight:400;color:var(--mut)}
@@ -593,7 +593,7 @@ function focusRoom(id){const r=ROOMS.find(q=>q.id===id);if(!r)return;const b=roo
 function fitDist(T,dir,pts,m=0.9){const c=cam.clone(),V=new THREE.Vector3();c.near=0.05;c.far=5000;let lo=1,hi=400;
  for(let i=0;i<28;i++){const d=(lo+hi)/2;c.position.copy(T).addScaledVector(dir,d);c.lookAt(T);c.updateMatrixWorld();c.updateProjectionMatrix();
   let ok=true;for(const p of pts){V.copy(p).project(c);if(V.z>1||Math.abs(V.x)>m||Math.abs(V.y)>m){ok=false;break}}if(ok)hi=d;else lo=d}return hi}
-function setView(v,instant){U.view=v;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[a,b,c,d]of SLABS){x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d)}
+function setView(v,instant){U.view=v;camTouched=false;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const[a,b,c,d]of SLABS){x0=Math.min(x0,a);x1=Math.max(x1,b);y0=Math.min(y0,c);y1=Math.max(y1,d)}
  const T=new THREE.Vector3((x0+x1)/2,0,-(y0+y1)/2),H=v==='top'?0:Math.min(cutH(),S.H),pts=[];
  for(const x of[x0,x1])for(const y of[y0,y1])for(const h of[0,H])pts.push(new THREE.Vector3(x,h,-y));
  cam.fov=v==='top'?10:42;cam.updateProjectionMatrix();controls.maxDistance=v==='top'?250:40;
@@ -629,8 +629,9 @@ function frame(){pend=false;const t0=performance.now();
  if(Math.abs(cam.near-nn)>nn*0.1||Math.abs(cam.far-ff)>ff*0.1){cam.near=nn;cam.far=ff;cam.updateProjectionMatrix()}
  xray();renderer.render(scene,cam);placeLabels();placeRotH();if(diag)diag.frame(performance.now()-t0)}
 function req(){if(!pend){pend=true;requestAnimationFrame(frame)}}
-let fitted=false,lastO=null;
-new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;const pr=capDpr();if(renderer.getPixelRatio()!==pr)renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(diag)diag.resizes++;dirtyShadow();frame();if(!fitted){fitted=true;buildLabels();setView(U.view||'3d',true)}else{const o=w>h;if(o!==lastO){buildLabels();if(!sel||sel.k!=='room')setView(U.view,true)}}lastO=w>h;req()}).observe(view);
+let fitted=false,lastO=null,lastWH=[0,0],camTouched=false;
+new ResizeObserver(()=>{const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;const pr=capDpr();if(renderer.getPixelRatio()!==pr)renderer.setPixelRatio(pr);renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(diag)diag.resizes++;dirtyShadow();frame();if(!fitted){fitted=true;buildLabels();setView(U.view||'3d',true)}else{const o=w>h,big=Math.abs(h-lastWH[1])>lastWH[1]*0.15||Math.abs(w-lastWH[0])>lastWH[0]*0.15;if(o!==lastO||(big&&!camTouched)){buildLabels();if(!sel||sel.k!=='room')setView(U.view,true)}}lastO=w>h;lastWH=[w,h];req()}).observe(view);
+controls.addEventListener('start',()=>{camTouched=true});
 
 /* ---------- выбор и изменения ---------- */
 function select(s,o={}){if(MOB.matches)sheet(null);const prevWall=sel&&sel.k==='wall',prevRoom=sel&&sel.k==='room',prevId=sel&&sel.id;sel=s;
@@ -882,6 +883,15 @@ function lostAccess(e){const nm=PJ.name,owned=PJ.owned,member=PJ.role==='member'
  if(member&&e.status!==401){openHome('',e.status===404?'Квартира удалена владельцем.':'Владелец закрыл вам доступ к «'+nm+'».');return}
  if(owned&&e.status===401){AUTH=null;LS.del('kv3d.user');openHome('','Пароль аккаунта был изменён — войдите снова.')}
  else openHome(owned?'':nm,e.status===404?'Квартира не найдена — возможно, её удалили.':e.message==='not_owner'?ERR.not_owner:'PIN был изменён на другом устройстве — введите новый.')}
+/* iOS Safari: после закрытия клавиатуры страница может остаться прокрученной/сдвинутой (пустая полоса снизу).
+   Снимаем фокус с полей, которые скрываются, и возвращаем прокрутку в 0, когда клавиатура закрыта. */
+const typing=()=>{const a=document.activeElement;return!!a&&(a.tagName==='TEXTAREA'||a.tagName==='SELECT'||(a.tagName==='INPUT'&&!/^(range|color|checkbox|radio|button|submit|file)$/.test(a.type)))};
+function unshift(){if(typing())return;if(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}}
+function settleViewport(){unshift();[120,350,700].forEach(t=>setTimeout(unshift,t))}
+function dropFocus(){const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();settleViewport()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing())settleViewport()},60));
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(!typing())settleViewport()});
+addEventListener('pageshow',settleViewport);addEventListener('orientationchange',()=>setTimeout(settleViewport,300));
 let noteT;function note(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>el.hidden=true,2600)}
 function enter(meta,data,version){
  const c=LS.get('kv3d.p.'+meta.id);PJ={id:meta.id,name:meta.name,token:meta.token||null,owned:!!meta.owned,role:meta.role||(meta.owned?'owner':'pin'),ownerLogin:meta.ownerLogin||'',version,dirty:false,synced:''};let st=data,later=null;
@@ -889,7 +899,7 @@ function enter(meta,data,version){
  S=normState(st);PJ.synced=PJ.dirty?'':JSON.stringify(S);localMode=false;resetUid();hist=[];fut=[];sel=null;
  if(PJ.token&&!PJ.owned)regPut(PJ);LS.set('kv3d.last',PJ.name);LS.set('kv3d.lastProj',PJ.id);try{sessionStorage.removeItem('kv3d.home')}catch(e){}$('#pname').textContent=PJ.name;$('#psub').textContent=AUTH&&PJ.role==='member'?'Доступ от '+(PJ.ownerLogin||'владельца')+' · '+AUTH.login:AUTH&&PJ.owned?'Квартира 3D · '+AUTH.login:'Квартира 3D · синхронизация между устройствами';$('#bHome').hidden=false;document.title=PJ.name+' — Квартира 3D';
  try{history.replaceState(null,'','#'+hashOf(PJ.name))}catch(e){}
- $('#home').hidden=true;rebuildAll();setView(U.view,true);flush();
+ dropFocus();$('#home').hidden=true;rebuildAll();setView(U.view,true);flush();
  if(later)conflict(later);else if(PJ.dirty){setSync('dirty');push()}else setSync('ok')}
 function leave(){if(PJ){clearTimeout(pushT);flush()}PJ=null;setSync();$('#bHome').hidden=!API;$('#pname').textContent='Квартира 3D';$('#psub').textContent='3D-планировщик ремонта';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 const hMsg=(id,t,err)=>{const el=$('#'+id);el.textContent=t||'';el.classList.toggle('err',!!err)};
@@ -956,7 +966,7 @@ function planFromFile(j){if(j&&Array.isArray(j.items)&&j.v===1){const n=normStat
  return normState(stateFrom({geo,floors:j.floors||{},items:j.items||[],mirror:!!j.mirror,H:j.H}))}
 $('#bHome').onclick=async()=>{if(PJ&&PJ.dirty){await push()}try{sessionStorage.setItem('kv3d.home','1')}catch(e){}leave();openHome()};
 $('#sync').onclick=()=>{if(!PJ)return;PJ.dirty?push():pull()};
-$('#hLocal').onclick=()=>{localMode=true;const s=LS.get(KEY);S=normState(s&&Array.isArray(s.items)?s:defState());resetUid();hist=[];fut=[];$('#home').hidden=true;$('#bHome').hidden=false;
+$('#hLocal').onclick=()=>{localMode=true;const s=LS.get(KEY);S=normState(s&&Array.isArray(s.items)?s:defState());resetUid();hist=[];fut=[];dropFocus();$('#home').hidden=true;$('#bHome').hidden=false;
  $('#pname').textContent='Квартира 3D (без синхронизации)';$('#psub').textContent='Данные только в этом браузере';rebuildAll();setView(U.view,true)};
 setInterval(pull,20000);addEventListener('focus',()=>pull());
 addEventListener('hashchange',()=>{if(!API||PJ)return;const h=hashName();if(!h)return;const e=reg().find(x=>x.name.toLowerCase()===h.toLowerCase());if(e)openRecent(e);else{$('#oName').value=h;$('#oPin').focus()}});
